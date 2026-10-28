@@ -24,6 +24,7 @@ import static net.z841973620.colorosliquidglass.hook.HookContext.TAG;
 final class LauncherPopupHooks {
     private final HookContext hooks;
     private final LauncherHooks launcherHooks;
+    private final PopupViewWork pendingPopupWork = new PopupViewWork();
 
     LauncherPopupHooks(HookContext hooks, LauncherHooks launcherHooks) {
         this.hooks = hooks;
@@ -261,7 +262,7 @@ final class LauncherPopupHooks {
             applyDesktopPopupGlassNow(popup);
             // One follow-up after OEM may restore white fills mid-open animation.
             if (popup instanceof View root) {
-                root.post(() -> {
+                pendingPopupWork.post(root, () -> {
                     if (hooks.menuStyleEnabled() && root.isAttachedToWindow()) {
                         reassertDesktopPopupGlass(popup);
                     }
@@ -314,6 +315,7 @@ final class LauncherPopupHooks {
     /** After close animation: drop popup glass bookkeeping (host is leaving the tree). */
     private void finishDesktopPopupGlass(Object popup) {
         if (!(popup instanceof ViewGroup root)) return;
+        pendingPopupWork.cancelTree(root);
         java.util.ArrayList<View> hosts = collectDesktopPopupPanelHosts(root);
         for (View host : hosts) {
             try {
@@ -465,7 +467,7 @@ final class LauncherPopupHooks {
         if (host.getWidth() > 0 && host.getHeight() > 0) {
             install.run();
         } else {
-            host.post(install);
+            pendingPopupWork.post(host, install);
         }
     }
 
@@ -812,7 +814,7 @@ final class LauncherPopupHooks {
                     ensureSubMenuOverlaySource(v);
                     syncCouiRoundFrameRevealBounds(v);
                     if (v.getWidth() > 0 && v.getHeight() > 0) {
-                        GlassInstaller.forceCapture(v);
+                        GlassInstaller.requestPopupCapture(v);
                         v.invalidate();
                     }
                 }
@@ -866,7 +868,7 @@ final class LauncherPopupHooks {
             syncCouiRoundFrameRevealBounds(host);
             SUBMENU_GLASS_INSTALLED.add(host);
             if (host.isAttachedToWindow() && host.getWidth() > 0 && host.getHeight() > 0) {
-                GlassInstaller.forceCapture(host);
+                GlassInstaller.requestPopupCapture(host);
                 host.invalidate();
             }
         } catch (Throwable e) {

@@ -12,7 +12,7 @@
 | 桌面文件夹、长按菜单、编辑页面 | `hook/LauncherHooks.java` | `FolderPreviewHooks`、`LauncherPopupHooks`、`LauncherWorkspaceHooks` |
 | ColorOS 13/14 的兼容实现 | `hook/Os14HookBackend.java` | `LegacyLauncherHooks`、`LegacySystemUiHooks` |
 | 通知背景为什么选壁纸或应用画面 | `glass/NotificationGlassSource.kt` | `SharedNotificationBackdrop`、`SharedWallpaperBackdrop` |
-| 0 Hz 为什么只采样一次 | `glass/CaptureCadence.kt` | `SharedNotificationBackdrop`、`BehindDisplayCapture` |
+| 0 Hz 为什么只采样一次 | `glass/CaptureCadence.kt` | `PopupCaptureCadence`、`SharedNotificationBackdrop`、`BehindDisplayCapture` |
 | 玻璃如何产生折射和高光 | `glass/GlassDrawable.java` | 坐标映射 `BackdropCoordinates`、GPU 纹理与模糊 |
 | 桌面内容怎样进入玻璃背景 | `glass/DesktopIconOverlay.java` | 图标、文件夹、拖拽、弹窗各自的合成器 |
 | 设置页面怎样编辑和保存参数 | `GlassPlaygroundContent.kt` | `settings/` → `GlassConfig` → `RootController` |

@@ -20,6 +20,11 @@ not runtime rendering. See [code structure](../../docs/code-structure.md) for mo
 `VolumeLifecycleProbe` checks pending volume-apply cancellation/coalescing and LIVE reference
 ownership using a private arena in its own process. It does not switch real audio devices.
 
+`MenuSamplingProbe` checks that 0 Hz desktop popup glass does not post an idle Choreographer
+callback, drag-release sampling coalesces into `OnPreDraw` without synchronous `backBitmap`
+capture, explicit requests restart traversal, unregister clears the pump, and `PopupViewWork`
+coalesces per-panel tasks and cancels descendant callbacks on close.
+
 The script uploads the APK as a classpath dependency under `/data/local/tmp`; it does not
 install/enable the module or restart Launcher/SystemUI. `SharedWallpaperProbe` exercises
 GPU RenderEffect output, production AGSL, source/radius/size cache invalidation, retained

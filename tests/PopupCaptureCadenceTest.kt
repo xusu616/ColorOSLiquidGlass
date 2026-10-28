@@ -2,6 +2,27 @@ package net.z841973620.colorosliquidglass.glass
 
 /** Host JVM regression checks; no Android device, sleeps or wall-clock timing required. */
 fun main() {
+    val zero = PopupCaptureCadence()
+    check(zero.isDue(0, false, false))
+    zero.started(0, 0, false, false)
+    repeat(2400) { frame ->
+        check(!zero.isDue(frame * 1_000_000_000L / 240, false, false))
+    }
+    check(zero.delayMillis(10_000_000_000, false) == Long.MAX_VALUE)
+    check(zero.isDue(10_000_000_001, true, false))
+    zero.started(10_000_000_001, 0, true, false)
+    check(zero.isDue(10_000_000_002, false, true))
+    zero.started(10_000_000_002, 0, false, true)
+    check(zero.isDue(10_000_000_003, false, false)) { "Zero Hz lost the settled frame" }
+    zero.started(10_000_000_003, 0, false, false)
+    check(!zero.isDue(10_000_000_004, false, false))
+    zero.request()
+    check(zero.delayMillis(10_000_000_004, false) == 0L)
+    zero.started(10_000_000_004, 0, false, false)
+    check(!zero.isDue(10_000_000_005, false, false))
+    zero.reset()
+    check(zero.isDue(10_000_000_006, false, false))
+    println("PASS: zero Hz idle freeze, geometry, opening, final frame, explicit request and reopen")
     for (fps in listOf(1, 2, 5, 10, 15, 30, 60, 90, 120)) {
         val cadence = PopupCaptureCadence()
         var captures = 0

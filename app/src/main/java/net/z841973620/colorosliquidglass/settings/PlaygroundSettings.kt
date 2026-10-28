@@ -75,7 +75,7 @@ internal fun PlaygroundSettings(
             steps = menuBackdropFpsOptions.size - 2) {
             settings.menuBackdropFps = menuBackdropFpsOptions[it.toInt()]
         }
-        BasicText("静止时减少背景采样；打开、关闭和几何变化仍及时更新。保存后重启系统组件生效")
+        BasicText("0 Hz 静止时不定时采样；打开、关闭和位置变化仍更新背景。保存后重启系统组件生效")
     }
     BasicText("关闭悬浮通知玻璃使用系统原样式；关闭菜单背景采样保留简单玻璃外观....保存后重启生效")
     PlaygroundSlider("液态玻璃强度", { settings.glassIntensity }, 0f..1f, 0.001f, backdrop) { settings.glassIntensity = it }

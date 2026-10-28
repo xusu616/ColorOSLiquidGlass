@@ -15,6 +15,7 @@ $sources = $probeNames | ForEach-Object { Join-Path $PSScriptRoot "${_}.java" }
     -cp "$androidJar;$appClasses" -d $probeDir $sources
 if ($LASTEXITCODE) { throw 'Probe compilation failed; build assembleRelease first' }
 $kotlinArguments = @(
+    ('"' + (Join-Path $PSScriptRoot 'MenuSamplingProbe.kt').Replace('\', '/') + '"'),
     ('"' + (Join-Path $PSScriptRoot 'VolumeLifecycleProbe.kt').Replace('\', '/') + '"'),
     ('"' + (Join-Path $PSScriptRoot 'ExpandableNotificationRow.kt').Replace('\', '/') + '"'),
     ('"' + (Join-Path $PSScriptRoot 'HeadsUpRouteProbe.kt').Replace('\', '/') + '"'),
@@ -53,6 +54,8 @@ if ($LASTEXITCODE) { throw 'APK upload failed' }
 if ($LASTEXITCODE) { throw 'Probe upload failed' }
 & $adb shell 'CLASSPATH=/data/local/tmp/colg-probe-app.apk:/data/local/tmp/colg-shared-probe.dex app_process /system/bin net.z841973620.colorosliquidglass.glass.VolumeLifecycleProbeKt'
 if ($LASTEXITCODE) { throw 'Volume lifecycle probe failed' }
+& $adb shell 'CLASSPATH=/data/local/tmp/colg-probe-app.apk:/data/local/tmp/colg-shared-probe.dex app_process /system/bin net.z841973620.colorosliquidglass.glass.MenuSamplingProbeKt'
+if ($LASTEXITCODE) { throw 'Menu sampling probe failed' }
 foreach ($name in $probeNames) {
     & $adb shell "CLASSPATH=/data/local/tmp/colg-probe-app.apk:/data/local/tmp/colg-shared-probe.dex app_process /system/bin net.z841973620.colorosliquidglass.glass.$name"
     if ($LASTEXITCODE) { throw "$name failed" }

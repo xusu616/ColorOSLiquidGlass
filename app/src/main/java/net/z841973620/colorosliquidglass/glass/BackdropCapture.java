@@ -13,6 +13,7 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 
 import net.z841973620.colorosliquidglass.hook.ColorOsVersion;
+import net.z841973620.colorosliquidglass.config.CaptureRates;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -176,7 +177,7 @@ import java.util.WeakHashMap;
         }
         for (View host : hosts) {
             try {
-                forceCapture(host);
+                requestPopupCapture(host);
             } catch (Throwable ignored) { }
             try {
                 host.invalidate();
@@ -440,6 +441,25 @@ import java.util.WeakHashMap;
     private boolean desktopPopupPumpPosted;
     private final Choreographer.FrameCallback desktopPopupPump;
     private final PopupCaptureCadence desktopPopupCadence = new PopupCaptureCadence();
+
+    interface FrameScheduler {
+        void postFrameCallbackDelayed(Choreographer.FrameCallback callback, long delayMillis);
+        void removeFrameCallback(Choreographer.FrameCallback callback);
+    }
+
+    private static final FrameScheduler CHOREOGRAPHER_SCHEDULER = new FrameScheduler() {
+        @Override
+        public void postFrameCallbackDelayed(Choreographer.FrameCallback callback, long delayMillis) {
+            Choreographer.getInstance().postFrameCallbackDelayed(callback, delayMillis);
+        }
+
+        @Override
+        public void removeFrameCallback(Choreographer.FrameCallback callback) {
+            Choreographer.getInstance().removeFrameCallback(callback);
+        }
+    };
+
+    private static volatile FrameScheduler popupFrameScheduler = CHOREOGRAPHER_SCHEDULER;
     /** Cos16 unlock: invalidate-only pump (page-flip style) — never forceCapture off draw. */
     private boolean unlockFolderPumpPosted;
     private final Choreographer.FrameCallback unlockFolderPump;
@@ -499,11 +519,14 @@ import java.util.WeakHashMap;
         GlassDrawable glass = GlassInstaller.get(target);
         if (glass != null && !glass.backdropEnabled()) return;
         if (!isDesktopPopupGlass(target)) return;
-        desktopPopupPumpPosted = true;
         try {
             long delay = desktopPopupCadence.delayMillis(
                     android.os.SystemClock.elapsedRealtimeNanos(), isDesktopPopupOpening(target));
-            Choreographer.getInstance().postFrameCallbackDelayed(desktopPopupPump, delay);
+            // Zero Hz has no idle deadline. Posting Long.MAX_VALUE would overflow the
+            // Choreographer's target time and can turn "no refresh" into a busy loop.
+            if (delay == Long.MAX_VALUE) return;
+            desktopPopupPumpPosted = true;
+            popupFrameScheduler.postFrameCallbackDelayed(desktopPopupPump, delay);
         } catch (Throwable ignored) {
             desktopPopupPumpPosted = false;
         }
@@ -797,7 +820,7 @@ import java.util.WeakHashMap;
                 scheduleDesktopPopupPump();
                 return true;
             }
-            int fps = installed == null ? 1 : installed.menuBackdropFps();
+            int fps = installed == null ? CaptureRates.DEFAULT_MENU : installed.menuBackdropFps();
             desktopPopupCadence.started(now, fps, geometryChanged, opening);
         }
         capture(root, target, taskMenuScaleSettling || desktopPopupSettling || dirty);
@@ -1702,7 +1725,7 @@ import java.util.WeakHashMap;
         desktopPopupPumpPosted = false;
         desktopPopupCadence.reset();
         try {
-            Choreographer.getInstance().removeFrameCallback(desktopPopupPump);
+            popupFrameScheduler.removeFrameCallback(desktopPopupPump);
         } catch (Throwable ignored) { }
         lockContentPumpPosted = false;
         try {

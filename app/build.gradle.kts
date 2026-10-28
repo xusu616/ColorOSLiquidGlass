@@ -24,6 +24,7 @@ android {
     namespace = "net.z841973620.colorosliquidglass"
     // Backdrop 2.0/Compose 1.11 needs newer compile stubs. Runtime compatibility remains Android 13.
     compileSdk = 35
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         applicationId = "net.z841973620.colorosliquidglass"

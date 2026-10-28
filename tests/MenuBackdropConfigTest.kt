@@ -25,18 +25,18 @@ fun main() {
             else -> error("Unexpected preferences read: ${method.name}")
         }
     } as SharedPreferences
-    check(GlassConfig().menuBackdropFps == 1) { "New config must default to 1 Hz" }
-    check(GlassConfig.read(preferences).menuBackdropFps == 1) { "Missing preference must default to 1 Hz" }
-    for (fps in listOf(1, 2, 5, 10, 15, 30, 60, 90, 120)) {
+    check(GlassConfig().menuBackdropFps == 0) { "New config must default to 0 Hz" }
+    check(GlassConfig.read(preferences).menuBackdropFps == 0) { "Missing preference must default to 0 Hz" }
+    for (fps in listOf(0, 1, 2, 5, 10, 15, 30, 60, 90, 120)) {
         val config = GlassConfig().apply { menuBackdropFps = fps; volumeBackdropFps = 15 }
         check(config.write(preferences))
         val restored = GlassConfig.read(preferences)
         check(restored.menuBackdropFps == fps && restored.volumeBackdropFps == 15)
         check(values["menu_backdrop_fps"] == fps)
     }
-    for (unsupported in listOf(-1, 0, 24, Int.MAX_VALUE)) {
+    for (unsupported in listOf(-1, 24, Int.MAX_VALUE)) {
         values["menu_backdrop_fps"] = unsupported
-        check(GlassConfig.read(preferences).menuBackdropFps == 1)
+        check(GlassConfig.read(preferences).menuBackdropFps == 0)
     }
-    println("PASS: 1 Hz default, nine menu FPS round trips including saved 30 FPS, volume independence, unsupported imported values")
+    println("PASS: 0 Hz default, ten menu FPS round trips including saved 30 FPS, volume independence, unsupported imported values")
 }
