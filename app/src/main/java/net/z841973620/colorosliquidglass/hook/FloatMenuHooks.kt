@@ -496,9 +496,8 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
             if (glassHost == null || floatBounds == null || floatBounds.isEmpty()) return false
             val density = glassHost.getResources().getDisplayMetrics().density
             val screenH = glassHost.getResources().getDisplayMetrics().heightPixels
-            var menuH = 0
             val menuHObj = HookReflection.field(flexibleManager, "mMenuHeight")
-            if (menuHObj is Int) menuH = menuHObj
+            val menuH = (menuHObj as? Number)?.toInt() ?: 0
             val anchorY = floatBounds.top + Math.round(8f * density)
             val bottomMargin = Math.round(16f * density)
 
