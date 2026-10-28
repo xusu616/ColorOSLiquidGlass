@@ -33,9 +33,9 @@ public final class ColorOsVersion {
 
     public static Flavor detect() {
         Flavor local = cached;
-        if (local != null && local != Flavor.UNKNOWN) return local;
+        if (local != null) return local;
         synchronized (ColorOsVersion.class) {
-            if (cached != null && cached != Flavor.UNKNOWN) return cached;
+            if (cached != null) return cached;
             int major = readMajorVersion();
             cachedMajor = major;
             if (major == 13 || major == 14) {
