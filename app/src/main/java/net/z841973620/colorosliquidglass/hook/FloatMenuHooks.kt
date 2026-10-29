@@ -68,7 +68,7 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
         // Backup: prepareShowMainMenu runs right before WM.addView for float menus.
         hooks.after(
             "com.coui.appcompat.poplist.COUIIsolatedPopupListWindow", cl, "prepareShowMainMenu"
-        ) { popup: Any? -> this.scheduleCouiPopupListGlass(popup) }
+        ) { popup: Any? -> this.scheduleCOUIPopupListGlass(popup) }
         // Re-bind DESKTOP/APP when the float bounds update while the menu is open.
         hooks.after(
             "com.oplus.flexibletask.menu.FlexibleMenuManager",
@@ -170,7 +170,7 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
         applyCouiPopupListGlass(popup, manager)
     }
 
-    private fun scheduleCouiPopupListGlass(popup: Any?) {
+    private fun scheduleCOUIPopupListGlass(popup: Any?) {
         if (!hooks.menuStyleEnabled() || popup == null) return
         cancelPendingFloatMenuGlass()
         val epoch = DesktopBackdropClient.sessionEpoch()
@@ -219,7 +219,7 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
         }
         val wrapper = resolvedWrapper
         val listView = resolvedList
-        clearCouiPopupOpaqueChrome(wrapper, listView)
+        clearCOUIPopupOpaqueChrome(wrapper, listView)
         val glassHost = wrapper ?: listView
         if (glassHost == null) return
         if (!glassHost.isAttachedToWindow()) return
@@ -247,12 +247,12 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
                 )
             } catch (ignored: Throwable) {
             }
-            clearCouiPopupOpaqueChrome(wrapper, listView)
+            clearCOUIPopupOpaqueChrome(wrapper, listView)
             if (glassHost.getBackground() !is GlassDrawable) {
                 GlassInstaller.installBackground(glassHost, hooks.currentConfig())
             }
             val live = GlassInstaller.get(glassHost) ?: return@Runnable
-            val radius: Float = readCouiPopupRadius(glassHost)
+            val radius: Float = readCOUIPopupRadius(glassHost)
             if (radius > 0f) live.setCornerRadii(radius, radius, radius, radius)
             bindFloatMenuCapture(glassHost, flexibleManager)
             if (glassHost.getWidth() <= 0 || glassHost.getHeight() <= 0) return@Runnable
@@ -322,14 +322,14 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
         }
     }
 
-    private fun clearCouiPopupOpaqueChrome(wrapper: View?, listView: View?) {
+    private fun clearCOUIPopupOpaqueChrome(wrapper: View?, listView: View?) {
         if (listView != null && listView.getBackground() !is GlassDrawable) {
             listView.setBackground(null)
         }
         if (wrapper != null) {
             // ColorOS 16 RoundFrameLayout applies COUI background blur in onAttachedToWindow —
             // that OEM plate covers LiquidGlass unless disabled first.
-            disableCouiBackgroundBlur(wrapper)
+            disableCOUIBackgroundBlur(wrapper)
             try {
                 HookReflection.invoke(
                     wrapper,
@@ -511,7 +511,7 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
             return loc[1] < floatBounds.top
         }
 
-        private fun disableCouiBackgroundBlur(wrapper: View?) {
+        private fun disableCOUIBackgroundBlur(wrapper: View?) {
             if (wrapper == null) return
             try {
                 val builder = HookReflection.field(wrapper, "mBackgroundBlurBuilder")
@@ -526,7 +526,7 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
             }
         }
 
-        private fun readCouiPopupRadius(view: View): Float {
+        private fun readCOUIPopupRadius(view: View): Float {
             try {
                 var id = view.getResources().getIdentifier(
                     "coui_round_corner_m", "dimen", "com.support.appcompat"
