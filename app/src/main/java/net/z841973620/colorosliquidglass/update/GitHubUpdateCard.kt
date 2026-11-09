@@ -168,7 +168,7 @@ internal fun GitHubUpdateDialog(
                     LiquidButton(
                         onClick = {
                             try {
-                                val intent = defaultBrowserIntent(context.packageManager, DOWNLOAD_URL)
+                                val intent = defaultBrowserIntent(context.packageManager, release.downloadUrl ?: DOWNLOAD_URL)
                                 if (intent == null) {
                                     Toast.makeText(context, context.getString(R.string.update_set_browser), Toast.LENGTH_LONG).show()
                                 } else {

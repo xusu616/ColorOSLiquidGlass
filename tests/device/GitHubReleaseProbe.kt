@@ -26,6 +26,31 @@ fun main(arguments: Array<String>) {
         GitHubReleaseChecker.parseRelease("1.4.0", "{}")
         error("A missing tag must not be reported as up to date")
     } catch (_: JSONException) { }
+    val gitlabSample = """[{"tag_name":"v1.5.0","assets":{"links":[{"name":"app-release.apk","url":"https://gitlab.example.com/app.apk"}]}}]"""
+    val gitlabParsed = GitHubReleaseChecker.parseGitLabRelease("1.4.0", gitlabSample)
+    check(gitlabParsed.latestVersion == "v1.5.0")
+    check(gitlabParsed.comparison == 1)
+    check(gitlabParsed.downloadUrl == "https://gitlab.example.com/app.apk")
+
+    val gitlabFallback = """[{"tag_name":"v1.4.0","_links":{"self":"https://gitlab.example.com/release"}}]"""
+    val gitlabFallbackParsed = GitHubReleaseChecker.parseGitLabRelease("1.4.0", gitlabFallback)
+    check(gitlabFallbackParsed.latestVersion == "v1.4.0")
+    check(gitlabFallbackParsed.comparison == 0)
+    check(gitlabFallbackParsed.downloadUrl == "https://gitlab.example.com/release")
+
+    try {
+        GitHubReleaseChecker.parseGitLabRelease("1.4.0", "[]")
+        error("Empty array must throw ServiceException")
+    } catch (_: IOException) { }
+    try {
+        GitHubReleaseChecker.parseGitLabRelease("1.4.0", """[{"tag_name":"v1.5.0","upcoming_release":true}]""")
+        error("Upcoming release must throw ServiceException")
+    } catch (_: IOException) { }
+    try {
+        GitHubReleaseChecker.parseGitLabRelease("1.4.0", """[{"tag_name":""}]""")
+        error("Empty tag must throw ServiceException")
+    } catch (_: IOException) { }
+    println("PASS: gitlab release parsing with direct apk, web fallback, empty releases, upcoming releases")
     println("PASS: numeric versions, v-prefix, equal versions, local-newer version, unsupported tags, invalid response")
     if (arguments.contains("--resources")) {
         val assets = android.content.res.AssetManager::class.java.getDeclaredConstructor().newInstance()

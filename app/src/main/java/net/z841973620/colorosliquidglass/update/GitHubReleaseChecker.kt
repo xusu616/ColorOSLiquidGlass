@@ -2,6 +2,7 @@ package net.z841973620.colorosliquidglass.update
 
 import android.content.res.Resources
 import net.z841973620.colorosliquidglass.R
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -9,9 +10,16 @@ import java.net.URL
 
 /** Explicit, user-triggered request. No background schedule or stored check timestamp. */
 internal object GitHubReleaseChecker {
-    private const val ENDPOINT = "https://api.github.com/repos/rD227/ColorOSLiquidGlass/releases/latest"
+    private const val GITHUB_ENDPOINT = "https://api.github.com/repos/rD227/ColorOSLiquidGlass/releases/latest"
+    private const val GITLAB_ENDPOINT = "https://gitlab.com/api/v4/projects/xusu616%2FColorOSLiquidGlass/releases?per_page=1"
+    private const val GITLAB_RELEASES_WEB = "https://gitlab.com/xusu616/ColorOSLiquidGlass/-/releases"
 
-    data class ReleaseStatus(val latestVersion: String, val comparison: Int?, val currentVersion: String) {
+    data class ReleaseStatus(
+        val latestVersion: String,
+        val comparison: Int?,
+        val currentVersion: String,
+        val downloadUrl: String? = null
+    ) {
         fun message(resources: Resources): String = when (comparison) {
             1 -> resources.getString(R.string.update_available_message, latestVersion, currentVersion)
             0 -> resources.getString(R.string.update_current_message, latestVersion)
@@ -26,23 +34,31 @@ internal object GitHubReleaseChecker {
         if (error is ServiceException) resources.getString(error.messageId, error.status)
         else resources.getString(R.string.update_network_error)
 
-    fun checkRelease(currentVersion: String): ReleaseStatus {
-        val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
+    private fun fetchJson(url: String, accept: String, currentVersion: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("Accept", accept)
             connection.setRequestProperty("User-Agent", "ColorOSLiquidGlass/$currentVersion")
             when (val status = connection.responseCode) {
-                HttpURLConnection.HTTP_OK -> return parseRelease(
-                    currentVersion, connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                )
+                HttpURLConnection.HTTP_OK -> return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 HttpURLConnection.HTTP_NOT_FOUND -> throw ServiceException(R.string.update_not_found)
                 HttpURLConnection.HTTP_FORBIDDEN, 429 -> throw ServiceException(R.string.update_rate_limited)
                 else -> throw ServiceException(R.string.update_http_error, status)
             }
         } finally {
             connection.disconnect()
+        }
+    }
+
+    fun checkRelease(currentVersion: String): ReleaseStatus {
+        try {
+            val response = fetchJson(GITHUB_ENDPOINT, "application/vnd.github+json", currentVersion)
+            return parseRelease(currentVersion, response)
+        } catch (_: Exception) {
+            val response = fetchJson(GITLAB_ENDPOINT, "application/json", currentVersion)
+            return parseGitLabRelease(currentVersion, response)
         }
     }
 
@@ -54,6 +70,34 @@ internal object GitHubReleaseChecker {
         }
         val comparison = compareVersions(latest, currentVersion)
         return ReleaseStatus(latest, comparison, currentVersion)
+    }
+
+    fun parseGitLabRelease(currentVersion: String, response: String): ReleaseStatus {
+        val releases = JSONArray(response)
+        if (releases.length() == 0) {
+            throw ServiceException(R.string.update_not_found)
+        }
+        val release = releases.getJSONObject(0)
+        val latest = release.getString("tag_name").trim()
+        if (latest.isEmpty() || release.optBoolean("upcoming_release") || release.optBoolean("draft") || release.optBoolean("prerelease")) {
+            throw ServiceException(R.string.update_invalid_release)
+        }
+        var apkUrl: String? = null
+        val links = release.optJSONObject("assets")?.optJSONArray("links")
+        if (links != null) {
+            for (i in 0 until links.length()) {
+                val link = links.optJSONObject(i) ?: continue
+                if (link.optString("name") == "app-release.apk") {
+                    apkUrl = link.optString("url").trim().takeIf { it.isNotEmpty() }
+                    break
+                }
+            }
+        }
+        val releaseUrl = release.optJSONObject("_links")?.optString("self")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "$GITLAB_RELEASES_WEB/$latest"
+        val downloadUrl = apkUrl ?: releaseUrl
+        val comparison = compareVersions(latest, currentVersion)
+        return ReleaseStatus(latest, comparison, currentVersion, downloadUrl)
     }
 
     /** Unknown tag formats are shown to the user instead of claiming they are up to date. */
