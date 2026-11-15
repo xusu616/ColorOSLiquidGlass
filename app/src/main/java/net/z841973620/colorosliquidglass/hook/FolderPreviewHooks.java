@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import net.z841973620.colorosliquidglass.glass.DesktopBackdropSampler;
 import net.z841973620.colorosliquidglass.glass.GlassDrawable;
@@ -50,12 +51,18 @@ final class FolderPreviewHooks {
                         || m.isBridge() || m.isSynthetic()) continue;
                 found = true;
                 hooks.hookOnce(m, chain -> {
+                    Object preview = chain.getThisObject();
+                    Object host = chain.getArg(0);
+                    try {
+                        prepareBgViewForSetBackground(preview, host);
+                    } catch (Throwable e) {
+                        hooks.log(5, TAG, className + ".setBackground pre-normalize failed", e);
+                    }
                     Object result = chain.proceed();
                     try {
-                        Object host = chain.getArg(0);
                         if (!HookReflection.isClassOrSubclass(host, "com.android.launcher3.folder.FolderIcon")) return result;
                         if (launcherHooks.popupHooks.isFolderPopupOemOnly(host)) return result;
-                        launcherHooks.syncFolderPreview(host, chain.getThisObject());
+                        launcherHooks.syncFolderPreview(host, preview);
                     } catch (Throwable e) {
                         hooks.log(5, TAG, className + ".setBackground apply failed", e);
                     }
@@ -378,11 +385,17 @@ final class FolderPreviewHooks {
         if (!(bgView instanceof ImageView)) return;
         ImageView image = (ImageView) bgView;
         // FolderIcon only: ensure child exists. Never re-layout resting / accept plates here.
-        if (folderHost instanceof ViewGroup && image.getParent() == null) {
-            try {
-                ((ViewGroup) folderHost).addView(image, 0);
-                invokeSetBackground(previewBackground, folderHost);
-            } catch (Throwable ignored) { }
+        if (folderHost instanceof ViewGroup) {
+            if (image.getParent() != null && image.getParent() != folderHost) {
+                detachViewFromNonFolderParent(image);
+            }
+            if (image.getParent() == null) {
+                try {
+                    ensureFrameLayoutParams(image);
+                    ((ViewGroup) folderHost).addView(image, 0);
+                    invokeSetBackground(previewBackground, folderHost);
+                } catch (Throwable ignored) { }
+            }
         }
         GlassInstaller.installImage(image, hooks.currentConfig());
         // b73ba87: keep installImage/detectRadii corners. Do NOT write PreviewBackground.mRadius
@@ -585,20 +598,70 @@ final class FolderPreviewHooks {
         }
     }
 
-    /** Detach create-folder capture host from DragLayer / CellLayout (never FolderIcon). */
-    private void detachCreateFolderCaptureHost(Object preview) {
+    /**
+     * Ensure {@code mBgView} is detached from any temporary {@code CellLayout} capture host and
+     * carries {@link FrameLayout.LayoutParams} before OEM {@code OplusPreviewBackground.setBackground}
+     * casts {@code (FrameLayout.LayoutParams) mBgView.getLayoutParams()}.
+     */
+    private void prepareBgViewForSetBackground(Object preview, Object host) {
         if (preview == null) return;
-        if (resolvePreviewFolderIcon(preview) != null) return;
         Object bgView = HookReflection.field(preview, "mBgView");
         if (!(bgView instanceof View)) return;
         View image = (View) bgView;
-        if (!(image.getParent() instanceof ViewGroup)) return;
+        if (image.getParent() instanceof ViewGroup && image.getParent() != host) {
+            detachViewFromNonFolderParent(image);
+        }
+        ensureFrameLayoutParams(image);
+    }
+
+    /**
+     * Remove {@code image} from a non-{@code FolderIcon} parent (such as {@code CellLayout}).
+     * {@code CellLayout.removeView(View)} delegates to {@code mShortcutsAndWidgets.removeView(View)}
+     * and is a no-op for direct children added via {@code cellLayout.addView(image)}; must use
+     * {@code CellLayout.removeViewNative(View)}.
+     */
+    private static void detachViewFromNonFolderParent(View image) {
+        if (image == null || !(image.getParent() instanceof ViewGroup)) return;
         ViewGroup parent = (ViewGroup) image.getParent();
+        if (HookReflection.isClassOrSubclass(parent, "com.android.launcher3.folder.FolderIcon")) return;
         String pname = parent.getClass().getSimpleName();
         if (pname != null && pname.contains("FolderIcon")) return;
         try {
-            parent.removeView(image);
+            HookReflection.invoke(parent, "removeViewNative", new Class<?>[]{View.class}, image);
         } catch (Throwable ignored) { }
+        if (image.getParent() == parent) {
+            try {
+                parent.removeView(image);
+            } catch (Throwable ignored) { }
+        }
+        if (image.getParent() == parent) {
+            try {
+                Method removeInternal = ViewGroup.class.getDeclaredMethod("removeViewInternal", View.class);
+                removeInternal.setAccessible(true);
+                removeInternal.invoke(parent, image);
+            } catch (Throwable ignored) { }
+        }
+        if (image.getParent() == null) {
+            ensureFrameLayoutParams(image);
+        }
+    }
+
+    private static void ensureFrameLayoutParams(View image) {
+        if (image == null) return;
+        ViewGroup.LayoutParams lp = image.getLayoutParams();
+        if (lp != null && !(lp instanceof FrameLayout.LayoutParams)) {
+            int w = lp.width >= 0 ? lp.width : 0;
+            int h = lp.height >= 0 ? lp.height : 0;
+            image.setLayoutParams(new FrameLayout.LayoutParams(w, h));
+        }
+    }
+
+    /** Detach create-folder capture host from DragLayer / CellLayout (never FolderIcon). */
+    private void detachCreateFolderCaptureHost(Object preview) {
+        if (preview == null) return;
+        Object bgView = HookReflection.field(preview, "mBgView");
+        if (!(bgView instanceof View)) return;
+        detachViewFromNonFolderParent((View) bgView);
     }
 
     /** Hide + detach before OEM clearDrawingDelegate sets the CellLayout park host VISIBLE. */
@@ -671,15 +734,12 @@ final class FolderPreviewHooks {
         } catch (Throwable ignored) { }
         restoreOemPreviewDrawable(preview);
         Object bgView = HookReflection.field(preview, "mBgView");
-        if (bgView instanceof View && ((View) bgView).getParent() != null
-                && resolvePreviewFolderIcon(preview) == null) {
-            // Still parented somewhere unexpected — force detach.
-            detachCreateFolderCaptureHost(preview);
-            if (((View) bgView).getParent() instanceof ViewGroup) {
-                try {
-                    ((ViewGroup) ((View) bgView).getParent()).removeView((View) bgView);
-                } catch (Throwable ignored) { }
+        if (bgView instanceof View) {
+            View image = (View) bgView;
+            if (image.getParent() != null) {
+                detachViewFromNonFolderParent(image);
             }
+            ensureFrameLayoutParams(image);
         }
     }
 

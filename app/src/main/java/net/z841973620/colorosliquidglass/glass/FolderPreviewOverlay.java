@@ -8,8 +8,10 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import net.z841973620.colorosliquidglass.hook.ColorOsVersion;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -801,9 +803,9 @@ final class FolderPreviewOverlay {
         try {
             if (image.getParent() != parentCell) {
                 if (image.getParent() instanceof ViewGroup) {
-                    try {
-                        ((ViewGroup) image.getParent()).removeView(image);
-                    } catch (Throwable ignored) { }
+                    ViewGroup oldParent = (ViewGroup) image.getParent();
+                    if (DesktopRenderUtils.isFolderIcon(oldParent)) return;
+                    detachFromNonFolderParent(oldParent, image);
                 }
                 parentCell.addView(image);
             }
@@ -817,6 +819,35 @@ final class FolderPreviewOverlay {
             GlassDrawable glass = GlassInstaller.get(image);
             if (glass != null) glass.setBounds(0, 0, bg.width(), bg.height());
         } catch (Throwable ignored) { }
+    }
+
+    private static void detachFromNonFolderParent(ViewGroup parent, View image) {
+        if (parent == null || image == null) return;
+        try {
+            Method m = parent.getClass().getMethod("removeViewNative", View.class);
+            m.setAccessible(true);
+            m.invoke(parent, image);
+        } catch (Throwable ignored) { }
+        if (image.getParent() == parent) {
+            try {
+                parent.removeView(image);
+            } catch (Throwable ignored) { }
+        }
+        if (image.getParent() == parent) {
+            try {
+                Method removeInternal = ViewGroup.class.getDeclaredMethod("removeViewInternal", View.class);
+                removeInternal.setAccessible(true);
+                removeInternal.invoke(parent, image);
+            } catch (Throwable ignored) { }
+        }
+        if (image.getParent() == null) {
+            ViewGroup.LayoutParams lp = image.getLayoutParams();
+            if (lp != null && !(lp instanceof FrameLayout.LayoutParams)) {
+                int w = lp.width >= 0 ? lp.width : 0;
+                int h = lp.height >= 0 ? lp.height : 0;
+                image.setLayoutParams(new FrameLayout.LayoutParams(w, h));
+            }
+        }
     }
 
     private static boolean isPreviewBoundToFolderIcon(Object preview) {
