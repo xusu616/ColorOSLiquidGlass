@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.util.AtomicFile
+import android.util.LruCache
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -16,7 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -59,23 +60,37 @@ internal class WallpaperActions(
 
 internal class SettingsWallpaper(val frame: WallpaperFrame?, val actions: WallpaperActions)
 
-/** image 为 null 表示使用内置图；frame 为 null 表示尚未读完图片和色板。 */
-internal data class WallpaperFrame(val image: ImageBitmap?, val colors: ColorBag)
+/** bitmap 为 null 表示使用内置图；colors 为 null 表示尚未取色。 */
+internal class WallpaperFrame(val revision: Int, val bitmap: Bitmap?, val colors: ColorBag?) {
+    val image: ImageBitmap? = bitmap?.asImageBitmap()
+}
 
 /** 图片和取出的色板由同一个状态持有，主题与玻璃背景读取同一张图。 */
 @Composable
-internal fun rememberSettingsWallpaper(preset: UiPreset): SettingsWallpaper {
+internal fun rememberSettingsWallpaper(preset: UiPreset, extractColors: Boolean): SettingsWallpaper {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingPreset by rememberSaveable { mutableStateOf<UiPreset?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var revision by remember { mutableIntStateOf(0) }
+    val revisions = remember { mutableStateMapOf<UiPreset, Int>() }
+    val cachedFrames = remember {
+        object : LruCache<UiPreset, WallpaperFrame>(32 * 1024 * 1024) {
+            override fun sizeOf(key: UiPreset, value: WallpaperFrame): Int = value.bitmap?.allocationByteCount ?: 1
+        }
+    }
 
     fun wallpaperFile(target: UiPreset) = AtomicFile(File(context.filesDir, "wallpaper_${target.storageKey}.png"))
+    fun invalidateWallpaper(target: UiPreset) {
+        revisions[target] = (revisions[target] ?: 0) + 1
+    }
 
+    val revision = revisions[preset] ?: 0
     val frame = key(preset) {
-        produceState<WallpaperFrame?>(null, revision) {
-            val custom = withContext(Dispatchers.IO) {
+        val initialFrame = remember { cachedFrames.get(preset) }
+        produceState(initialFrame, revision, extractColors) {
+            val existing = value?.takeIf { it.revision == revision }
+            if (existing != null && (!extractColors || existing.colors != null)) return@produceState
+            val custom = if (existing != null) existing.bitmap else withContext(Dispatchers.IO) {
                 try {
                     wallpaperFiles.withLock {
                         wallpaperFile(preset).openRead().use { BitmapFactory.decodeStream(it) }
@@ -84,7 +99,7 @@ internal fun rememberSettingsWallpaper(preset: UiPreset): SettingsWallpaper {
                     null // 初次使用或恢复默认时没有自定义图片。
                 }
             }
-            val colors = withContext(Dispatchers.Default) {
+            val colors = if (extractColors) withContext(Dispatchers.Default) {
                 val bitmap = custom ?: BitmapFactory.decodeResource(
                     context.resources, R.drawable.wallpaper_light,
                     BitmapFactory.Options().apply {
@@ -93,8 +108,10 @@ internal fun rememberSettingsWallpaper(preset: UiPreset): SettingsWallpaper {
                     }
                 )
                 bitmap?.let(::extractWallpaperColors) ?: ColorBag(dominant = null)
-            }
-            value = WallpaperFrame(custom?.asImageBitmap(), colors)
+            } else null
+            val loaded = WallpaperFrame(revision, custom, colors)
+            cachedFrames.put(preset, loaded)
+            value = loaded
         }.value
     }
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -134,7 +151,7 @@ internal fun rememberSettingsWallpaper(preset: UiPreset): SettingsWallpaper {
                             }
                         }
                     }
-                    revision++
+                    invalidateWallpaper(target)
                 } catch (error: IOException) {
                     Toast.makeText(context, "无法更换背景图片：${error.localizedMessage}", Toast.LENGTH_LONG).show()
                 } catch (_: SecurityException) {
@@ -157,7 +174,7 @@ internal fun rememberSettingsWallpaper(preset: UiPreset): SettingsWallpaper {
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { wallpaperFiles.withLock { wallpaperFile(preset).delete() } }
-                    revision++
+                    invalidateWallpaper(preset)
                 } finally {
                     busy = false
                 }

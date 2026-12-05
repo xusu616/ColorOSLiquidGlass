@@ -7,9 +7,10 @@ import kotlin.math.roundToInt
 
 internal fun extractWallpaperColors(bitmap: Bitmap): ColorBag {
     val sample = sampleWallpaper(bitmap) ?: return ColorBag(dominant = null)
-    val palette = Palette.from(sample).maximumColorCount(16).generate()
+    val builder = Palette.from(sample).resizeBitmapArea(192 * 192).maximumColorCount(16)
+    val palette = builder.generate()
     // Palette 默认过滤近黑、近白及部分低饱和颜色。占比色需要保留这些真实像素。
-    val dominant = Palette.from(sample).clearFilters().maximumColorCount(16).generate().dominantSwatch
+    val dominant = builder.clearFilters().generate().dominantSwatch
     return ColorBag(
         dominant = dominant?.rgb,
         vibrant = palette.vibrantSwatch?.rgb,
@@ -33,11 +34,8 @@ private fun sampleWallpaper(bitmap: Bitmap): Bitmap? {
     if (visibleCount == 0) return null
     if (visibleCount == pixels.size) return sample
 
-    val width = minOf(visibleCount, 192)
-    val height = (visibleCount + width - 1) / width
-    // 最后一行补齐时复用可见像素，避免把占比最高的颜色算成透明区域的黑色。
-    val compact = IntArray(width * height) { pixels[it % visibleCount] }
-    return Bitmap.createBitmap(compact, width, height, Bitmap.Config.ARGB_8888)
+    // 单行位图只用于 CPU 取色。每个可见样本保留一次，无需给末行补像素。
+    return Bitmap.createBitmap(pixels, 0, visibleCount, visibleCount, 1, Bitmap.Config.ARGB_8888)
 }
 
 internal fun removeTransparentPixels(pixels: IntArray): Int {

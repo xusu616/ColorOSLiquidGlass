@@ -28,7 +28,7 @@ internal fun AppNavigation(onPaletteChanged: (SettingsPalette) -> Unit) {
     val settings = rememberSaveable(saver = PlaygroundSettingsState.Saver) { PlaygroundSettingsState(GlassConfig.read(context)) }
     val pageStates = rememberSaveableStateHolder()
     BackHandler(enabled = destination != "settings") { destination = "settings" }
-    val wallpaper = rememberSettingsWallpaper(appearance.preset)
+    val wallpaper = rememberSettingsWallpaper(appearance.preset, appearance.themeColors.useWallpaper)
     SettingsTheme(appearance, wallpaper.frame?.colors) {
         val palette = LocalSettingsPalette.current
         SideEffect { onPaletteChanged(palette) }
