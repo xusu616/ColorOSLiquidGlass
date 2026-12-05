@@ -224,8 +224,14 @@ internal fun GlassPlaygroundContent(
                     else resultMessage ?: "保存配置后，重启系统组件以应用效果",
                     size = 12, color = SettingsMuted, maxLines = 2)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SettingsButton("保存", Modifier.weight(1f), enabled = !saving) { save(false) }
-                    SettingsButton(if (saving) "处理中…" else "保存并重启", Modifier.weight(2f), primary = true, enabled = !saving) { save(true) }
+                    SettingsButton("保存", Modifier.weight(1f), enabled = !saving, springPress = true) { save(false) }
+                    SettingsButton(
+                        if (saving) "处理中…" else "保存并重启",
+                        Modifier.weight(2f),
+                        primary = true,
+                        enabled = !saving,
+                        springPress = true
+                    ) { save(true) }
                 }
             }
         }

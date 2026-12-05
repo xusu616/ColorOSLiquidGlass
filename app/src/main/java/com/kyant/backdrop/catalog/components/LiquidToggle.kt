@@ -26,7 +26,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.shapes.Capsule
-import net.z841973620.colorosliquidglass.settings.nukePressFeedback
+import net.z841973620.colorosliquidglass.settings.springPressFeedback
 
 @Composable
 fun LiquidToggle(
@@ -42,7 +42,7 @@ fun LiquidToggle(
     val progress by animateFloatAsState(if (isSelected) 1f else 0f, label = "toggle")
     val interaction = remember { MutableInteractionSource() }
     // 使用标准 toggleable 处理点击、取消和无障碍；纵向滚动取消手势时不会提交切换。
-    Box(modifier.nukePressFeedback(interaction).clip(RoundedCornerShape(16.dp))
+    Box(modifier.springPressFeedback(interaction).clip(RoundedCornerShape(16.dp))
         .toggleable(isSelected, interactionSource = interaction, indication = null, role = Role.Switch, onValueChange = onSelect)
         .size(64.dp, 48.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.clip(Capsule()).background(if (isSelected) activeColor else idleColor)

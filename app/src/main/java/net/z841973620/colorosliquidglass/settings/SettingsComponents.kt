@@ -77,7 +77,7 @@ internal fun SettingsAction(
 ) {
     val interaction = remember { MutableInteractionSource() }
     Row(
-        modifier.nukePressFeedback(interaction).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        modifier.springPressFeedback(interaction).fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(SettingsAccent.copy(alpha = 0.06f))
             .clickable(interaction, LocalIndication.current, role = Role.Button, onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -97,12 +97,13 @@ internal fun SettingsButton(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     enabled: Boolean = true,
+    springPress: Boolean = false,
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val palette = LocalSettingsPalette.current
     androidx.compose.foundation.layout.Box(
-        modifier.nukePressFeedback(interaction).clip(RoundedCornerShape(16.dp))
+        modifier.springPressFeedback(interaction, allPresets = springPress).clip(RoundedCornerShape(16.dp))
             .background(if (primary) SettingsAccent else SettingsAccent.copy(alpha = 0.08f))
             .clickable(interaction, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -115,13 +116,13 @@ internal fun SettingsButton(
 }
 
 @Composable
-internal fun Modifier.nukePressFeedback(interaction: MutableInteractionSource): Modifier {
-    if (LocalUiPreset.current != UiPreset.NUKE) return this
+internal fun Modifier.springPressFeedback(interaction: MutableInteractionSource, allPresets: Boolean = false): Modifier {
+    if (!allPresets && LocalUiPreset.current != UiPreset.NUKE) return this
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed) 0.95f else 1f,
         LocalCustomSpring.current.spec(visibilityThreshold = 0.001f),
-        label = "Nuke 按压"
+        label = "按压回弹"
     )
     return graphicsLayer {
         scaleX = scale
