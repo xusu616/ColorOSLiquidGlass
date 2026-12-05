@@ -10,6 +10,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         LauncherIconController.applyHideDesktopIcons(this, GlassConfig.read(this).hideDesktopIcons)
-        setContent { GlassPlaygroundContent() }
+        setContent { AppNavigation() }
     }
 }

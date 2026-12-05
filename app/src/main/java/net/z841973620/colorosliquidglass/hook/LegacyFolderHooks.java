@@ -45,7 +45,7 @@ final class LegacyFolderHooks {
             Class<?> c = Class.forName(className, false, cl);
 
             // setup(...) — attach capture host + install glass after OEM builds mBgDrawable.
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "setup")) {
                 if (!m.getName().equals("setup") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -71,7 +71,7 @@ final class LegacyFolderHooks {
             try {
                 Class<?> bigBg = Class.forName(
                         "com.android.launcher3.folder.big.BigFolderBackground", false, cl);
-                for (Method m : bigBg.getDeclaredMethods()) {
+                for (Method m : hooks.methods(bigBg, "updateBgColorFilter")) {
                     if (!m.getName().equals("updateBgColorFilter") || m.isBridge() || m.isSynthetic()) {
                         continue;
                     }
@@ -83,7 +83,7 @@ final class LegacyFolderHooks {
                         return result;
                     });
                 }
-                for (Method m : bigBg.getDeclaredMethods()) {
+                for (Method m : hooks.methods(bigBg, "drawBackground")) {
                     if (!m.getName().equals("drawBackground") || m.getParameterCount() < 1
                             || m.isBridge() || m.isSynthetic()) continue;
                     hooks.hookOnce(m, chain -> {
@@ -138,7 +138,7 @@ final class LegacyFolderHooks {
             }
 
             // Keep glass alive through accept / create-folder delegate transitions.
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "animateToAccept", "clearDrawingDelegate", "delegateDrawing", "lambda$animateToAccept$0")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("animateToAccept")
@@ -188,7 +188,7 @@ final class LegacyFolderHooks {
             try {
                 Class<?> previewBg = Class.forName(
                         "com.android.launcher3.folder.PreviewBackground", false, cl);
-                for (Method m : previewBg.getDeclaredMethods()) {
+                for (Method m : hooks.methods(previewBg, "animateToRest")) {
                     if (!m.getName().equals("animateToRest") || m.isBridge() || m.isSynthetic()) {
                         continue;
                     }

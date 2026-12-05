@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -23,6 +24,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -54,8 +59,10 @@ fun LiquidSlider(
     steps: Int = 0
 ) {
     require(steps >= 0)
+    val currentValue by rememberUpdatedState(value)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
     fun emitValue(raw: Float) {
-        onValueChange(snapSliderValue(raw, valueRange, steps))
+        currentOnValueChange(snapSliderValue(raw, valueRange, steps))
     }
     val isLightTheme = !isSystemInDarkTheme()
     val accentColor =
@@ -70,6 +77,10 @@ fun LiquidSlider(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(currentValue(), valueRange, steps)
+                setProgress { requested -> emitValue(requested); true }
+            }
             .height(40f.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -78,11 +89,11 @@ fun LiquidSlider(
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
         var didDrag by remember { mutableStateOf(false) }
-        var dragValue by remember { mutableStateOf(value()) }
-        val dampedDragAnimation = remember(animationScope) {
+        var dragValue by remember { mutableStateOf(currentValue()) }
+        val dampedDragAnimation = remember(animationScope, valueRange, visibilityThreshold, trackWidth, isLtr, steps) {
             DampedDragAnimation(
                 animationScope = animationScope,
-                initialValue = value(),
+                initialValue = currentValue(),
                 valueRange = valueRange,
                 visibilityThreshold = visibilityThreshold,
                 initialScale = 1f,
@@ -90,7 +101,7 @@ fun LiquidSlider(
                 onDragStarted = {
                     didDrag = false
                     // The pointer starts on the thumb: retain its value, not the touch offset.
-                    dragValue = value()
+                    dragValue = currentValue()
                 },
                 onDragStopped = {
                     if (didDrag) emitValue(dragValue)
@@ -109,7 +120,7 @@ fun LiquidSlider(
             )
         }
         LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { value() }
+            snapshotFlow { currentValue() }
                 .collectLatest { value ->
                     if (dampedDragAnimation.targetValue != value) {
                         dampedDragAnimation.updateValue(value)

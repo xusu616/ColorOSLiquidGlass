@@ -46,7 +46,7 @@ final class FolderPreviewHooks {
         try {
             Class<?> c = Class.forName(className, false, cl);
             boolean found = false;
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "setBackground")) {
                 if (!m.getName().equals("setBackground") || m.getParameterCount() != 1
                         || m.isBridge() || m.isSynthetic()) continue;
                 found = true;
@@ -88,7 +88,7 @@ final class FolderPreviewHooks {
 
             // Drag-over accept / create-folder: OEM hides mBgView and paints via CellLayout.
             // Keep canvas glass only while delegated; restore FolderIcon plate on rest.
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "animateToAccept", "clearDrawingDelegate", "delegateDrawing", "lambda$animateToAccept$0")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("animateToAccept")
@@ -139,7 +139,7 @@ final class FolderPreviewHooks {
             try {
                 Class<?> previewBg = Class.forName(
                         "com.android.launcher3.folder.PreviewBackground", false, cl);
-                for (Method m : previewBg.getDeclaredMethods()) {
+                for (Method m : hooks.methods(previewBg, "animateToRest")) {
                     if (!m.getName().equals("animateToRest") || m.isBridge() || m.isSynthetic()) {
                         continue;
                     }
@@ -198,7 +198,7 @@ final class FolderPreviewHooks {
 
             // Resize-frame / convert path hides mBgView and draws LayerBlurDrawable via
             // drawBackground(Canvas, ConvertBgParams, ItemInfo). Replace that with glass.
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "drawBackground")) {
                 if (!m.getName().equals("drawBackground") || m.getParameterCount() != 3
                         || m.isBridge() || m.isSynthetic()) continue;
                 if (m.getParameterTypes()[0] != Canvas.class) continue;
@@ -877,7 +877,7 @@ final class FolderPreviewHooks {
         for (String className : hosts) {
             try {
                 Class<?> c = Class.forName(className, false, cl);
-                for (Method m : c.getDeclaredMethods()) {
+                for (Method m : hooks.methods(c, "setFolderBG")) {
                     if (!m.getName().equals("setFolderBG") || m.isBridge() || m.isSynthetic()) {
                         continue;
                     }
@@ -913,7 +913,7 @@ final class FolderPreviewHooks {
         // CellLayout park before FolderIcon.addView(mBgView), else launcher crashes.
         try {
             Class<?> folderIcon = Class.forName("com.android.launcher3.folder.FolderIcon", false, cl);
-            for (Method m : folderIcon.getDeclaredMethods()) {
+            for (Method m : hooks.methods(folderIcon, "setPreviewBackground")) {
                 if (!m.getName().equals("setPreviewBackground") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }

@@ -23,7 +23,14 @@ object RootController {
             done(false, "无法获取 LSPosed 远程配置：${t.message}")
             return
         }
-        if (!config.write(remote) || !matches(remote, config)) {
+        val remoteSaved = try {
+            config.write(remote) && matches(remote, config)
+        } catch (error: RuntimeException) {
+            // Binder 服务可能在获取远程偏好之后断开；保留草稿并向调用方报告失败。
+            done(false, "LSPosed 配置同步失败：${error.message}")
+            return
+        }
+        if (!remoteSaved) {
             done(false, "LSPosed 远程配置写入或回读校验失败")
             return
         }
@@ -31,6 +38,7 @@ object RootController {
             done(false, "本地界面配置写入失败（远程配置已保存）")
             return
         }
+        LauncherIconController.applyHideDesktopIcons(context, config.hideDesktopIcons)
         done(true, "配置已同步")
     }
 

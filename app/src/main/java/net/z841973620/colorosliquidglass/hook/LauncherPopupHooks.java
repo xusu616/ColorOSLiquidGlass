@@ -42,7 +42,7 @@ final class LauncherPopupHooks {
         final String className = "com.android.launcher3.popup.OplusPopupContainerWithArrow";
         try {
             Class<?> c = Class.forName(className, false, cl);
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "animateOpen", "onCreateOpenAnimation", "populateAndShow", "reorderAndShow", "showEditPopupContainer")) {
                 String name = m.getName();
                 if (m.isBridge() || m.isSynthetic()) continue;
                 // Cover open / reorder paths used by folders, app icons, and widgets alike.
@@ -73,7 +73,7 @@ final class LauncherPopupHooks {
                 }
             }
             // Static showForIcon is the shared entry for BubbleTextView / widget / folder menus.
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "showForIcon")) {
                 if (!m.getName().equals("showForIcon") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object icon = chain.getArg(0);
@@ -94,7 +94,7 @@ final class LauncherPopupHooks {
             }
             // ColorOS 16 writes popup_container_background onto mAllPopupShortcutContainer
             // before fade — reclaim glass so white never flashes.
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "animateClose", "getOpenCloseAnimator", "getOpenCloseAnimatorWithoutPendingCard")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("getOpenCloseAnimatorWithoutPendingCard")
@@ -116,7 +116,7 @@ final class LauncherPopupHooks {
                     return result;
                 });
             }
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "closeComplete")) {
                 if (!m.getName().equals("closeComplete") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object popup = chain.getThisObject();
@@ -136,7 +136,7 @@ final class LauncherPopupHooks {
                 });
             }
             // Capture desktop under the menu once open anim finishes (scale/alpha = 1).
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "openAnimationEnd")) {
                 if (!m.getName().equals("openAnimationEnd") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }
@@ -159,7 +159,7 @@ final class LauncherPopupHooks {
         // Belt-and-suspenders: open anim would fade PopupBlurView to 1 even if we zeroed alpha.
         try {
             Class<?> blur = Class.forName("com.android.launcher3.popup.PopupBlurView", false, cl);
-            for (Method m : blur.getDeclaredMethods()) {
+            for (Method m : hooks.methods(blur, "createBlurAnim")) {
                 if (!m.getName().equals("createBlurAnim") || m.getParameterCount() != 1
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
@@ -712,7 +712,7 @@ final class LauncherPopupHooks {
         try {
             Class<?> more = Class.forName(
                     "com.android.launcher3.popup.MoreFunctionsPopupListWindow", false, cl);
-            for (Method m : more.getDeclaredMethods()) {
+            for (Method m : hooks.methods(more, "dismiss", "dismissImmediately", "onMainMenuListViewClick", "superDismiss")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (name.equals("onMainMenuListViewClick")) {
@@ -768,7 +768,7 @@ final class LauncherPopupHooks {
     private void hookCouiSubMenuOpenStart(ClassLoader cl, String controllerName) {
         try {
             Class<?> ctrl = Class.forName(controllerName, false, cl);
-            for (Method m : ctrl.getDeclaredMethods()) {
+            for (Method m : hooks.methods(ctrl, "j")) {
                 if (!m.getName().equals("j") || m.isBridge() || m.isSynthetic()) continue;
                 if (m.getParameterTypes().length != 0) continue;
                 hooks.hookOnce(m, chain -> {

@@ -33,7 +33,7 @@ final class LegacyPopupHooks {
             Class<?> c = Class.forName(className, false, cl);
             // Instance open paths. Never use method result as popup — populateAndShow
             // returns boolean on ColorOS 14 (unlike a View return).
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "onCreateOpenAnimation", "populateAndShow", "reorderAndShow", "showEditPopupContainer")) {
                 String name = m.getName();
                 if (m.isBridge() || m.isSynthetic()) continue;
                 if ((name.equals("reorderAndShow")
@@ -52,7 +52,7 @@ final class LegacyPopupHooks {
                 }
             }
             // Static showForIcon — glass the returned popup View.
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "showForIcon")) {
                 if (!m.getName().equals("showForIcon") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -68,7 +68,7 @@ final class LegacyPopupHooks {
                 });
             }
             // Close: reclaim glass if OEM rewrote white fills, then clean up.
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "animateClose", "getOpenCloseAnimator", "getOpenCloseAnimatorWithoutPendingCard")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("getOpenCloseAnimatorWithoutPendingCard")
@@ -125,7 +125,7 @@ final class LegacyPopupHooks {
                     return result;
                 });
             }
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "closeComplete")) {
                 if (!m.getName().equals("closeComplete") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }
@@ -156,7 +156,7 @@ final class LegacyPopupHooks {
         try {
             Class<?> arrow = Class.forName(
                     "com.android.launcher3.popup.ArrowPopup", false, cl);
-            for (Method m : arrow.getDeclaredMethods()) {
+            for (Method m : hooks.methods(arrow, "animateOpen")) {
                 if (!m.getName().equals("animateOpen") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }
@@ -180,7 +180,7 @@ final class LegacyPopupHooks {
         }
         try {
             Class<?> blur = Class.forName("com.android.launcher3.popup.PopupBlurView", false, cl);
-            for (Method m : blur.getDeclaredMethods()) {
+            for (Method m : hooks.methods(blur, "createBlurAnim")) {
                 if (!m.getName().equals("createBlurAnim") || m.getParameterCount() != 1
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
@@ -209,7 +209,7 @@ final class LegacyPopupHooks {
         try {
             Class<?> helper = Class.forName(
                     "com.android.launcher3.popup.PopupBlurHelper", false, cl);
-            for (Method m : helper.getDeclaredMethods()) {
+            for (Method m : hooks.methods(helper, "loadBlurDragLayer", "loadPopupBlurBg")) {
                 String name = m.getName();
                 if (m.isBridge() || m.isSynthetic()) continue;
                 if (!(name.equals("loadPopupBlurBg") || name.startsWith("blurBitmap")

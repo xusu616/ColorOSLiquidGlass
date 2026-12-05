@@ -58,7 +58,7 @@ final class KeyguardHooks {
         try {
             Class<?> viewClass = Class.forName(
                     "com.oplus.systemui.keyguard.view.OplusLaunchableImageView", false, cl);
-            for (Method m : viewClass.getDeclaredMethods()) {
+            for (Method m : hooks.methods(viewClass, "onDraw", "setBackground", "setBackgroundDrawable", "setCircleRadius", "setCircleRadiusWithoutAnimation", "setImageAlpha", "setImageDrawable", "setImageResource", "updateIconColor", "updateIconColor$1")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (name.equals("setImageDrawable") || name.equals("setImageResource")) {
@@ -253,7 +253,7 @@ final class KeyguardHooks {
             Class<?> helperClz = Class.forName(
                     "com.oplus.systemui.keyguard.KeyguardAffordanceHelper", false, cl);
             boolean foundReset = false;
-            for (Method m : helperClz.getDeclaredMethods()) {
+            for (Method m : hooks.methods(helperClz, "reset")) {
                 if (!m.getName().equals("reset") || m.isBridge() || m.isSynthetic()) continue;
                 foundReset = true;
                 hooks.hookOnce(m, chain -> {
@@ -427,7 +427,7 @@ final class KeyguardHooks {
         try {
             Class<?> c = Class.forName(className, false, cl);
             boolean found = false;
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, methodName)) {
                 if (!m.getName().equals(methodName) || m.isBridge()) continue;
                 if (m.isSynthetic() && !allowSynthetic) continue;
                 found = true;

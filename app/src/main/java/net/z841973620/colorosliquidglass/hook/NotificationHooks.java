@@ -152,7 +152,7 @@ final class NotificationHooks {
             Class<?> helper = Class.forName(
                     "com.oplus.systemui.notification.lockscreen.capsule.CapsuleBackgroundHelper",
                     false, cl);
-            for (Method m : helper.getDeclaredMethods()) {
+            for (Method m : hooks.methods(helper, "drawCapsuleBg")) {
                 if (!"drawCapsuleBg".equals(m.getName()) || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }
@@ -336,7 +336,7 @@ final class NotificationHooks {
         try {
             Class<?> c = Class.forName(
                     "com.oplus.systemui.statusbar.phone.ScrimControllerExImp", false, cl);
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "showBehindScrim")) {
                 if (!"showBehindScrim".equals(m.getName()) || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }

@@ -50,7 +50,7 @@ final class LegacySystemUiHooks {
         try {
             Class<?> sb = Class.forName(
                     "com.oplus.systemui.volume.VolumeSeekBar", false, cl);
-            for (Method m : sb.getDeclaredMethods()) {
+            for (Method m : hooks.methods(sb, "onDraw")) {
                 if (!"onDraw".equals(m.getName()) || m.getParameterCount() != 1
                         || m.isBridge() || m.isSynthetic()) {
                     continue;
