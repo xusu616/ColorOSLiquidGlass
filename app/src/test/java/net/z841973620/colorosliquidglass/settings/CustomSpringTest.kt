@@ -1,6 +1,7 @@
 package net.z841973620.colorosliquidglass.settings
 
 import androidx.compose.ui.unit.IntOffset
+import com.kyant.backdrop.catalog.components.snapSliderValue
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.math.roundToInt
@@ -29,5 +30,11 @@ class CustomSpringTest {
         assertEquals(2, tabPositionAt(width - 240f, width, rtl = true).roundToInt())
         assertEquals(0f, tabPositionAt(-30f, width, rtl = false))
         assertEquals(SettingsCategory.entries.lastIndex.toFloat(), tabPositionAt(-30f, width, rtl = true))
+    }
+
+    @Test fun springSlidersSnapToIntegerStiffnessAndTenthsOfDamping() {
+        assertEquals(150f, snapSliderValue(153f, CustomSpring.STIFFNESS_RANGE, CustomSpring.STIFFNESS_STEPS))
+        assertEquals(0.6f, snapSliderValue(0.63f, CustomSpring.DAMPING_RANGE, CustomSpring.DAMPING_STEPS), 0.0001f)
+        assertEquals(0.7f, snapSliderValue(0.68f, CustomSpring.DAMPING_RANGE, CustomSpring.DAMPING_STEPS), 0.0001f)
     }
 }

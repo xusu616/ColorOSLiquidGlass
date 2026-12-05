@@ -66,13 +66,13 @@ internal fun PlaygroundSetting(
             entry, { appearance.customSpring.stiffness }, backdrop,
             range = CustomSpring.STIFFNESS_RANGE,
             formatted = appearance.customSpring.stiffness.roundToInt().toString(),
-            steps = 54
+            steps = CustomSpring.STIFFNESS_STEPS
         ) { appearance.setSpring(appearance.customSpring.copy(stiffness = it)) }
         SettingsEntry.SPRING_DAMPING -> SettingSlider(
             entry, { appearance.customSpring.dampingRatio }, backdrop,
             range = CustomSpring.DAMPING_RANGE,
-            formatted = String.format(Locale.ROOT, "%.2f", appearance.customSpring.dampingRatio),
-            steps = 19
+            formatted = String.format(Locale.ROOT, "%.1f", appearance.customSpring.dampingRatio),
+            steps = CustomSpring.DAMPING_STEPS
         ) { appearance.setSpring(appearance.customSpring.copy(dampingRatio = it)) }
         SettingsEntry.TRANSFER -> transferActions()
         SettingsEntry.DIAGNOSTICS -> SettingsAction(entry.title, entry.description, onClick = onDiagnostics)

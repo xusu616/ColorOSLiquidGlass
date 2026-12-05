@@ -19,6 +19,8 @@ internal data class CustomSpring(
     companion object {
         const val DEFAULT_STIFFNESS = 150f
         const val DEFAULT_DAMPING = 0.6f
+        const val STIFFNESS_STEPS = 54 // 50 至 600，每档 10
+        const val DAMPING_STEPS = 9 // 0.2 至 1.2，每档 0.1
         val STIFFNESS_RANGE = 50f..600f
         val DAMPING_RANGE = 0.2f..1.2f
     }
