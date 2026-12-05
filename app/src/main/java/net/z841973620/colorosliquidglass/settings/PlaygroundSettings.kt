@@ -62,6 +62,16 @@ internal fun PlaygroundSetting(
         }
         SettingsEntry.UI_PRESET, SettingsEntry.UI_THEME, SettingsEntry.UI_BACKGROUND, SettingsEntry.CARD_OPACITY ->
             AppearanceSetting(entry, appearance, wallpaper, backdrop)
+        SettingsEntry.WALLPAPER_COLORS -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SettingToggle(entry, { appearance.themeColors.useWallpaper }, backdrop) {
+                appearance.setThemeColors(appearance.themeColors.copy(useWallpaper = it))
+            }
+            if (appearance.themeColors.useWallpaper) {
+                AppearanceSelector(
+                    "取色类型", appearance.themeColors.swatch, WallpaperSwatch.entries, WallpaperSwatch::label
+                ) { appearance.setThemeColors(appearance.themeColors.copy(swatch = it)) }
+            }
+        }
         SettingsEntry.SPRING_STIFFNESS -> SettingSlider(
             entry, { appearance.customSpring.stiffness }, backdrop,
             range = CustomSpring.STIFFNESS_RANGE,

@@ -36,6 +36,7 @@ internal enum class SettingsEntry(
     UI_PRESET(SettingsCategory.CONFIGURATION, "界面预设", "切换设置页的布局和控件样式", "UI Default Classic Nuke"),
     UI_THEME(SettingsCategory.CONFIGURATION, "深色模式", "跟随系统，或固定使用浅色或深色", "夜间 黑暗"),
     UI_BACKGROUND(SettingsCategory.CONFIGURATION, "背景图片", "为当前预设更换背景图片", "壁纸"),
+    WALLPAPER_COLORS(SettingsCategory.CONFIGURATION, "壁纸取色", "用当前设置页背景的颜色给界面配色", "背景图片 主题色 ColorBag"),
     CARD_OPACITY(SettingsCategory.CONFIGURATION, "卡片不透明度", "数值越低，透出的背景越多", "透明度 白色 磨砂"),
     SPRING_STIFFNESS(SettingsCategory.CONFIGURATION, "弹簧刚度", "数值越高，到位越快。影响顶部标签和 Nuke 的按压动画，默认 150", "Spring 弹性 动画"),
     SPRING_DAMPING(SettingsCategory.CONFIGURATION, "弹簧阻尼比", "数值越低，回弹越明显。调到 1 时平稳停住，默认 0.6", "Spring 弹性 动画 弹簧阻值"),

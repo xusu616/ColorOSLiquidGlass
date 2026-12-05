@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -47,7 +48,17 @@ internal class UiAppearance(context: Context) {
     private var opacities by mutableStateOf(UiPreset.entries.associateWith {
         preferences.getFloat("card_opacity_${it.storageKey}", it.cardOpacity)
     })
+    private var colorsByPreset by mutableStateOf(UiPreset.entries.associateWith { preset ->
+        val key = preset.storageKey
+        val defaults = ThemeColors.defaults(preset)
+        ThemeColors(
+            useWallpaper = preferences.getBoolean("use_wallpaper_colors_$key", defaults.useWallpaper),
+            swatch = WallpaperSwatch.fromKey(preferences.getString("wallpaper_swatch_$key", null)),
+            manualArgb = preferences.getInt("manual_theme_color_$key", defaults.manualArgb)
+        )
+    })
     val cardOpacity: Float get() = opacities.getValue(preset)
+    val themeColors: ThemeColors get() = colorsByPreset.getValue(preset)
 
     fun selectPreset(value: UiPreset) {
         preset = value
@@ -76,6 +87,17 @@ internal class UiAppearance(context: Context) {
     fun setKeyboardFollowing(value: Boolean) {
         saveBarFollowsKeyboard = value
         preferences.edit().putBoolean("save_bar_follows_keyboard", value).apply()
+    }
+
+    fun setThemeColors(value: ThemeColors) {
+        if (themeColors == value) return
+        val key = preset.storageKey
+        colorsByPreset = colorsByPreset + (preset to value)
+        preferences.edit()
+            .putBoolean("use_wallpaper_colors_$key", value.useWallpaper)
+            .putString("wallpaper_swatch_$key", value.swatch.key)
+            .putInt("manual_theme_color_$key", value.manualArgb)
+            .apply()
     }
 }
 
@@ -133,37 +155,36 @@ internal val LocalCardOpacity = compositionLocalOf { UiPreset.DEFAULT.cardOpacit
 internal val LocalCustomSpring = compositionLocalOf { CustomSpring() }
 
 @Composable
-internal fun SettingsTheme(appearance: UiAppearance, content: @Composable () -> Unit) {
+internal fun SettingsTheme(appearance: UiAppearance, wallpaperColors: ColorBag?, content: @Composable () -> Unit) {
     val dark = when (appearance.theme) {
         UiTheme.SYSTEM -> isSystemInDarkTheme()
         UiTheme.LIGHT -> false
         UiTheme.DARK -> true
     }
-    val base = if (dark) DarkPalette else LightPalette
-    val palette = when (appearance.preset) {
-        UiPreset.DEFAULT -> base
-        UiPreset.CLASSIC -> if (dark) {
-            base.copy(accent = Color(0xFF9BCAFF), onAccent = Color(0xFF142E50))
-        } else {
-            base.copy(accent = Color(0xFF005FB8))
-        }
-        UiPreset.NUKE -> if (dark) {
-            base.copy(
-                page = Color(0xFF141625), pageEnd = Color(0xFF191D31), surface = Color(0xFF262B40),
-                footer = Color(0xFF1F2337), accent = Color(0xFFB8C2FF), onAccent = Color(0xFF202B64),
-                preview = listOf(Color(0xFF38466A), Color(0xFF3B3B68), Color(0xFF3C5570))
-            )
-        } else {
-            base.copy(
-                page = Color(0xFFE9EDF8), pageEnd = Color(0xFFF2F3FA), footer = Color(0xFFF2F4FB),
-                accent = Color(0xFF354FC8),
-                preview = listOf(Color(0xFFD9E4FF), Color(0xFFB9BAF3), Color(0xFFDAE9FC))
-            )
+    val preset = appearance.preset
+    val colors = appearance.themeColors
+    val seed = colors.seed(wallpaperColors)
+    val palette = remember(preset, dark, colors.useWallpaper, seed) {
+        val base = if (dark) DarkPalette else LightPalette
+        when {
+            preset == UiPreset.NUKE -> {
+                val nuke = if (dark) base.copy(
+                    page = Color(0xFF1A1820), pageEnd = Color(0xFF211E27), surface = Color(0xFF2D2933),
+                    footer = Color(0xFF25222B),
+                    preview = listOf(Color(0xFF3E3240), Color(0xFF523A4D), Color(0xFF483D50))
+                ) else base.copy(
+                    page = Color(0xFFF4EFF4), pageEnd = Color(0xFFF7F3F7), footer = Color(0xFFFBF6FA),
+                    preview = listOf(Color(0xFFF4DDEA), Color(0xFFE8CCE0), Color(0xFFF5E3EB))
+                )
+                nuke.withAccentColor(seed)
+            }
+            colors.useWallpaper -> base.withAccentColor(seed)
+            else -> base.withMaterialColors(seed)
         }
     }
     CompositionLocalProvider(
         LocalSettingsPalette provides palette,
-        LocalUiPreset provides appearance.preset,
+        LocalUiPreset provides preset,
         LocalCardOpacity provides appearance.cardOpacity,
         LocalCustomSpring provides appearance.customSpring,
         content = content

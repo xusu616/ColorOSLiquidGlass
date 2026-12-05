@@ -121,6 +121,8 @@ dependencies {
     implementation("org.jetbrains.compose.foundation:foundation:1.11.1")
     implementation("org.jetbrains.compose.ui:ui:1.11.1")
     implementation("org.jetbrains.compose.ui:ui-graphics:1.11.1")
+    implementation("androidx.palette:palette:1.0.0")
+    implementation("com.materialkolor:material-color-utilities-android:4.1.1")
     // Upstream Backdrop/Shapes binaries, with only AAR minCompileSdk metadata lowered to
     // the locally available API 35. Runtime remains Android 13+ and the library code is unchanged.
     implementation(files("libs/backdrop-android-2.0.0-compat.aar"))

@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -37,8 +38,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.z841973620.colorosliquidglass.R
+import net.z841973620.colorosliquidglass.settings.ColorBag
 import net.z841973620.colorosliquidglass.settings.LocalSettingsPalette
 import net.z841973620.colorosliquidglass.settings.UiPreset
+import net.z841973620.colorosliquidglass.settings.extractWallpaperColors
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -54,14 +57,12 @@ internal class WallpaperActions(
     val reset: () -> Unit
 )
 
-/** 背景和图片选择器独立于页面。每个预设拥有一张应用私有的图片。 */
+internal class SettingsWallpaper(val image: ImageBitmap?, val colors: ColorBag?, val actions: WallpaperActions)
+
+/** 图片和取出的色板由同一个状态持有，主题与玻璃背景读取同一张图。 */
 @Composable
-internal fun BackdropDemoScaffold(
-    preset: UiPreset,
-    content: @Composable BoxScope.(backdrop: LayerBackdrop, wallpaper: WallpaperActions) -> Unit
-) {
+internal fun rememberSettingsWallpaper(preset: UiPreset, extractColors: Boolean): SettingsWallpaper {
     val context = LocalContext.current
-    val palette = LocalSettingsPalette.current
     val scope = rememberCoroutineScope()
     var pendingPreset by rememberSaveable { mutableStateOf<UiPreset?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -130,36 +131,55 @@ internal fun BackdropDemoScaffold(
             }
         }
     }
+    val colors = if (extractColors) key(wallpaper) {
+        produceState<ColorBag?>(null) {
+            value = withContext(Dispatchers.Default) {
+                val bitmap = wallpaper ?: BitmapFactory.decodeResource(
+                    context.resources, R.drawable.wallpaper_light,
+                    BitmapFactory.Options().apply { inSampleSize = 4; inScaled = false }
+                )
+                bitmap?.let(::extractWallpaperColors)
+            }
+        }.value
+    } else null
+    val image = remember(wallpaper) { wallpaper?.asImageBitmap() }
+    return SettingsWallpaper(image, colors, WallpaperActions(
+        custom = wallpaper != null,
+        busy = busy || pendingPreset != null,
+        choose = {
+            pendingPreset = preset
+            pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
+        reset = {
+            busy = true
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) { wallpaperFiles.withLock { wallpaperFile(preset).delete() } }
+                    revision++
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    ))
+}
+
+@Composable
+internal fun BackdropDemoScaffold(
+    wallpaper: ImageBitmap?,
+    content: @Composable BoxScope.(backdrop: LayerBackdrop) -> Unit
+) {
+    val palette = LocalSettingsPalette.current
     Box(Modifier.fillMaxSize()) {
         val backdrop = rememberLayerBackdrop()
         Box(Modifier.layerBackdrop(backdrop).fillMaxSize().background(palette.page)) {
-            val defaultWallpaper = painterResource(R.drawable.wallpaper_light)
-            val customWallpaper = remember(wallpaper) { wallpaper?.asImageBitmap() }
-            if (customWallpaper == null) {
-                Image(defaultWallpaper, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (wallpaper == null) {
+                Image(painterResource(R.drawable.wallpaper_light), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {
-                Image(customWallpaper, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Image(wallpaper, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
             if (palette.dark) Box(Modifier.fillMaxSize().background(palette.page.copy(alpha = 0.55f)))
         }
-        content(backdrop, WallpaperActions(
-            custom = wallpaper != null,
-            busy = busy || pendingPreset != null,
-            choose = {
-                pendingPreset = preset
-                pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
-            reset = {
-                busy = true
-                scope.launch {
-                    try {
-                        withContext(Dispatchers.IO) { wallpaperFiles.withLock { wallpaperFile(preset).delete() } }
-                        revision++
-                    } finally {
-                        busy = false
-                    }
-                }
-            }
-        ))
+        content(backdrop)
     }
 }
