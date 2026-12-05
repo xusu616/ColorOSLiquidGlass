@@ -2,6 +2,7 @@ package net.z841973620.colorosliquidglass.settings
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,5 +40,19 @@ class ThemeColorsTest {
             assertTrue(contrastRatio(palette.accent, palette.onAccent) >= 4.5f)
             assertTrue(contrastRatio(palette.accent, selectedTab) >= 4.5f)
         }
+    }
+
+    @Test fun presetColorsRoundTripThroughTheWheel() {
+        for (preset in ThemeColorPreset.entries) {
+            assertEquals(preset.argb, WheelColor.fromArgb(preset.argb).color.toArgb())
+        }
+        assertEquals("#00000F", themeColorHex(0xFF00000F.toInt()))
+    }
+
+    @Test fun neutralColorsRememberThePreviouslyChosenHue() {
+        val white = WheelColor.fromArgb(0xFFFFFFFF.toInt(), neutralHue = 270f)
+        assertEquals(270f, white.hue)
+        assertEquals(0f, white.saturation)
+        assertEquals(0xFFFFFFFF.toInt(), white.color.toArgb())
     }
 }

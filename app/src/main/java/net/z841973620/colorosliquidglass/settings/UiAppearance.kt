@@ -54,7 +54,8 @@ internal class UiAppearance(context: Context) {
         ThemeColors(
             useWallpaper = preferences.getBoolean("use_wallpaper_colors_$key", defaults.useWallpaper),
             swatch = WallpaperSwatch.fromKey(preferences.getString("wallpaper_swatch_$key", null)),
-            manualArgb = preferences.getInt("manual_theme_color_$key", defaults.manualArgb)
+            manualArgb = preferences.getInt("manual_theme_color_$key", defaults.manualArgb),
+            manualHue = preferences.getFloat("manual_theme_hue_$key", defaults.manualHue)
         )
     })
     val cardOpacity: Float get() = opacities.getValue(preset)
@@ -97,6 +98,7 @@ internal class UiAppearance(context: Context) {
             .putBoolean("use_wallpaper_colors_$key", value.useWallpaper)
             .putString("wallpaper_swatch_$key", value.swatch.key)
             .putInt("manual_theme_color_$key", value.manualArgb)
+            .putFloat("manual_theme_hue_$key", value.manualHue)
             .apply()
     }
 }

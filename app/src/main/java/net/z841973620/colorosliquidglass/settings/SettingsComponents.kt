@@ -73,6 +73,7 @@ internal fun SettingsAction(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = { SettingsText("→", size = 20, color = SettingsAccent) },
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -87,7 +88,7 @@ internal fun SettingsAction(
             SettingsText(title, weight = FontWeight.Medium)
             SettingsText(description, size = 12, color = SettingsMuted)
         }
-        SettingsText("→", size = 20, color = SettingsAccent)
+        trailing()
     }
 }
 

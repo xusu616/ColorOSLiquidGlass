@@ -47,7 +47,8 @@ internal data class ColorBag(
 internal data class ThemeColors(
     val useWallpaper: Boolean,
     val swatch: WallpaperSwatch = WallpaperSwatch.VIBRANT,
-    val manualArgb: Int
+    val manualArgb: Int,
+    val manualHue: Float = 0f
 ) {
     fun seed(wallpaper: ColorBag?): Int = if (useWallpaper) wallpaper?.color(swatch) ?: manualArgb else manualArgb
 

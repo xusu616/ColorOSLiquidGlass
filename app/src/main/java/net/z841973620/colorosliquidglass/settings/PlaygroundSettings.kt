@@ -72,6 +72,7 @@ internal fun PlaygroundSetting(
                 ) { appearance.setThemeColors(appearance.themeColors.copy(swatch = it)) }
             }
         }
+        SettingsEntry.THEME_COLOR -> ThemeColorSetting(entry, appearance)
         SettingsEntry.SPRING_STIFFNESS -> SettingSlider(
             entry, { appearance.customSpring.stiffness }, backdrop,
             range = CustomSpring.STIFFNESS_RANGE,
