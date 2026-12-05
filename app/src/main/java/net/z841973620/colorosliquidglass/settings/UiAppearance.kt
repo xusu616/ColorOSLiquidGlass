@@ -42,6 +42,8 @@ internal class UiAppearance(context: Context) {
         )
     )
         private set
+    var saveBarFollowsKeyboard by mutableStateOf(preferences.getBoolean("save_bar_follows_keyboard", false))
+        private set
     private var opacities by mutableStateOf(UiPreset.entries.associateWith {
         preferences.getFloat("card_opacity_${it.storageKey}", it.cardOpacity)
     })
@@ -69,6 +71,11 @@ internal class UiAppearance(context: Context) {
             .putFloat("spring_stiffness", value.stiffness)
             .putFloat("spring_damping", value.dampingRatio)
             .apply()
+    }
+
+    fun setKeyboardFollowing(value: Boolean) {
+        saveBarFollowsKeyboard = value
+        preferences.edit().putBoolean("save_bar_follows_keyboard", value).apply()
     }
 }
 

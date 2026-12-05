@@ -74,6 +74,8 @@ internal fun PlaygroundSetting(
             formatted = String.format(Locale.ROOT, "%.1f", appearance.customSpring.dampingRatio),
             steps = CustomSpring.DAMPING_STEPS
         ) { appearance.setSpring(appearance.customSpring.copy(dampingRatio = it)) }
+        SettingsEntry.SAVE_BAR_FOLLOWS_KEYBOARD ->
+            SettingToggle(entry, { appearance.saveBarFollowsKeyboard }, backdrop, appearance::setKeyboardFollowing)
         SettingsEntry.TRANSFER -> transferActions()
         SettingsEntry.DIAGNOSTICS -> SettingsAction(entry.title, entry.description, onClick = onDiagnostics)
         SettingsEntry.UPDATE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

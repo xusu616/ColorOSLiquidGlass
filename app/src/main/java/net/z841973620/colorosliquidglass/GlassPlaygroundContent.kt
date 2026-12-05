@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -60,6 +58,7 @@ import net.z841973620.colorosliquidglass.settings.SettingsCard
 import net.z841973620.colorosliquidglass.settings.SettingsCategory
 import net.z841973620.colorosliquidglass.settings.SettingsInk
 import net.z841973620.colorosliquidglass.settings.SettingsMuted
+import net.z841973620.colorosliquidglass.settings.SettingsPageLayout
 import net.z841973620.colorosliquidglass.settings.SettingsTabs
 import net.z841973620.colorosliquidglass.settings.SettingsText
 import net.z841973620.colorosliquidglass.settings.UiAppearance
@@ -134,7 +133,11 @@ internal fun GlassPlaygroundContent(
         )))
     }
     Box(Modifier.fillMaxSize().then(pageBackground)) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxSize().safeDrawingPadding().imePadding().align(Alignment.TopCenter)) {
+        SettingsPageLayout(
+            followKeyboard = appearance.saveBarFollowsKeyboard,
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().align(Alignment.TopCenter),
+            footer = { SettingsSaveBar(settings.hasChanges, saving, resultMessage, ::save) }
+        ) {
             Column(Modifier.then(if (classic) Modifier.background(palette.page.copy(alpha = 0.96f)) else Modifier)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -217,25 +220,31 @@ internal fun GlassPlaygroundContent(
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().background(palette.footer).padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SettingsText(if (settings.hasChanges && !saving)
-                    resultMessage?.let { "$it · 仍有未保存修改" } ?: "预览已更新，修改尚未保存"
-                    else resultMessage ?: "保存配置后，重启系统组件以应用效果",
-                    size = 12, color = SettingsMuted, maxLines = 2)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SettingsButton("保存", Modifier.weight(1f), enabled = !saving, springPress = true) { save(false) }
-                    SettingsButton(
-                        if (saving) "处理中…" else "保存并重启",
-                        Modifier.weight(2f),
-                        primary = true,
-                        enabled = !saving,
-                        springPress = true
-                    ) { save(true) }
-                }
-            }
         }
         availableUpdate?.let { release -> GitHubUpdateDialog(backdrop, release) { availableUpdate = null } }
+    }
+}
+
+@Composable
+private fun SettingsSaveBar(hasChanges: Boolean, saving: Boolean, resultMessage: String?, onSave: (Boolean) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(LocalSettingsPalette.current.footer).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SettingsText(if (hasChanges && !saving)
+            resultMessage?.let { "$it · 仍有未保存修改" } ?: "预览已更新，修改尚未保存"
+            else resultMessage ?: "保存配置后，重启系统组件以应用效果",
+            size = 12, color = SettingsMuted, maxLines = 2)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingsButton("保存", Modifier.weight(1f), enabled = !saving, springPress = true) { onSave(false) }
+            SettingsButton(
+                if (saving) "处理中…" else "保存并重启",
+                Modifier.weight(2f),
+                primary = true,
+                enabled = !saving,
+                springPress = true
+            ) { onSave(true) }
+        }
     }
 }
 

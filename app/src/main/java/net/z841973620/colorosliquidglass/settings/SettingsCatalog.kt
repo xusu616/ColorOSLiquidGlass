@@ -39,6 +39,7 @@ internal enum class SettingsEntry(
     CARD_OPACITY(SettingsCategory.CONFIGURATION, "卡片不透明度", "数值越低，透出的背景越多", "透明度 白色 磨砂"),
     SPRING_STIFFNESS(SettingsCategory.CONFIGURATION, "弹簧刚度", "数值越高，到位越快。影响顶部标签和 Nuke 的按压动画，默认 150", "Spring 弹性 动画"),
     SPRING_DAMPING(SettingsCategory.CONFIGURATION, "弹簧阻尼比", "数值越低，回弹越明显。调到 1 时平稳停住，默认 0.6", "Spring 弹性 动画 弹簧阻值"),
+    SAVE_BAR_FOLLOWS_KEYBOARD(SettingsCategory.CONFIGURATION, "保存栏跟随键盘", "开启后，键盘弹出时保存栏移到键盘上方", "保存 底栏 输入法 上弹"),
     TRANSFER(SettingsCategory.CONFIGURATION, "导入与导出", "JSON 文件包含模块效果参数，导入后需保存", "备份 恢复 迁移 配置"),
     DIAGNOSTICS(SettingsCategory.TOOLS, "Hook 运行诊断", "查看模块加载了哪些功能，以及哪些方法已触发或加载失败", "挂钩 hook dex 错误 排查"),
     UPDATE(SettingsCategory.TOOLS, "检查更新", "手动检查 GitHub 发布版本", "版本 关于 升级")
