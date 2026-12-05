@@ -22,4 +22,15 @@ class SettingsCatalogTest {
         assertEquals(SettingsCategory.entries, groups.keys.toList())
         assertEquals(SettingsEntry.entries, groups.values.flatten())
     }
+
+    @Test fun presetsComeFirstInConfigurationAndAreSearchable() {
+        assertEquals(SettingsEntry.UI_PRESET, settingsGroups("").getValue(SettingsCategory.CONFIGURATION).first())
+        assertEquals(listOf(SettingsEntry.UI_PRESET), settingsGroups("classic").values.flatten())
+    }
+
+    @Test fun renamedMenuSettingKeepsItsPreviousSearchTerms() {
+        assertEquals("刷新率与性能", SettingsCategory.PERFORMANCE.title)
+        assertEquals("桌面长按菜单采样速度", SettingsEntry.MENU_RATE.title)
+        assertEquals(listOf(SettingsEntry.MENU_RATE), settingsGroups("菜单静止采样").values.flatten())
+    }
 }

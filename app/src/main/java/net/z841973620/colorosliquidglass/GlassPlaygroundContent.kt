@@ -160,7 +160,7 @@ internal fun GlassPlaygroundContent(
                         BasicTextField(query, { query = it }, Modifier.weight(1f).padding(vertical = 12.dp)
                             .semantics { contentDescription = "搜索设置" }, singleLine = true,
                             textStyle = TextStyle(SettingsInk, 14.sp), cursorBrush = SolidColor(palette.accent), decorationBox = { field ->
-                                if (query.isEmpty()) SettingsText("搜索设置、采样频率、Hook…", color = SettingsMuted)
+                                if (query.isEmpty()) SettingsText("搜索设置，如深色模式或刷新率", color = SettingsMuted)
                                 field()
                             })
                         if (query.isNotEmpty()) SettingsButton("清除", onClick = { query = "" })
@@ -183,7 +183,7 @@ internal fun GlassPlaygroundContent(
                     if (groups.isEmpty()) item(key = "empty") {
                         SettingsCard {
                             SettingsText("没有找到相关设置", size = 18, weight = FontWeight.Medium)
-                            SettingsText("试试「通知」「模糊」「导入」或「DEX」。", color = SettingsMuted)
+                            SettingsText("试试「通知」「模糊」「导入」或「诊断」", color = SettingsMuted)
                             SettingsButton("显示全部设置", onClick = { query = "" })
                         }
                     }

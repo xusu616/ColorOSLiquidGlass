@@ -53,11 +53,11 @@ internal fun PlaygroundSetting(
         SettingsEntry.CHROMATIC -> SettingSlider(entry, { settings.chromaticAberration }, backdrop) { settings.chromaticAberration = it }
         SettingsEntry.VOLUME_RATE -> RateSetting(entry, settings.volumeBackdropFps, CaptureRates.VOLUME, backdrop) { settings.volumeBackdropFps = it }
         SettingsEntry.MENU_RATE -> RateSetting(entry, settings.menuBackdropFps, CaptureRates.MENU, backdrop,
-            if (!settings.modifyMenuStyle || !settings.menuBackdropEnabled) "菜单样式或背景采样已关闭，此档位会保留备用" else null) {
+            if (!settings.modifyMenuStyle || !settings.menuBackdropEnabled) "打开菜单玻璃效果和背景画面后使用此档位" else null) {
             settings.menuBackdropFps = it
         }
         SettingsEntry.NOTIFICATION_RATE -> RateSetting(entry, settings.notificationBackdropFps, CaptureRates.NOTIFICATION, backdrop,
-            if (!settings.notificationGlassEnabled || !settings.notificationAppBackdrop) "通知玻璃或应用背景采样已关闭，此档位会保留备用" else null) {
+            if (!settings.notificationGlassEnabled || !settings.notificationAppBackdrop) "打开通知玻璃效果和当前应用背景后使用此档位" else null) {
             settings.notificationBackdropFps = it
         }
         SettingsEntry.UI_PRESET, SettingsEntry.UI_THEME, SettingsEntry.UI_BACKGROUND, SettingsEntry.CARD_OPACITY ->

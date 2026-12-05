@@ -35,7 +35,7 @@ internal fun ConfigurationActions(settings: PlaygroundSettingsState): @Composabl
                         ?: throw IOException("无法打开目标文件")
                     output.bufferedWriter(Charsets.UTF_8).use { it.write(snapshot) }
                 }
-                message("已导出当前界面配置")
+                message("已导出模块参数")
             } catch (error: Exception) {
                 // 文档提供者可能取消授权、断开网络或拒绝写入；保留当前配置并提示具体错误。
                 if (error is kotlinx.coroutines.CancellationException) throw error
@@ -60,11 +60,11 @@ internal fun ConfigurationActions(settings: PlaygroundSettingsState): @Composabl
     }
     return {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingsText("导出包含尚未保存的修改。导入完整校验后替换草稿，不会自动应用。", size = 12, color = SettingsMuted)
+            SettingsText("导出当前的模块效果参数，包含未保存的修改。导入后可先预览，再保存应用。", size = 12, color = SettingsMuted)
             SettingsAction("导入配置", "从 JSON 文件恢复参数") {
                 import.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
             }
-            SettingsAction("导出当前配置", "将当前界面的全部参数保存为 JSON") {
+            SettingsAction("导出模块参数", "将当前的模块效果参数保存为 JSON") {
                 exportText = ConfigTransfer.encode(settings.toConfig())
                 export.launch("ColorOS-Glass-config.json")
             }
