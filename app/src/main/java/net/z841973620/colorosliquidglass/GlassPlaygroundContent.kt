@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -37,7 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -63,6 +60,7 @@ import net.z841973620.colorosliquidglass.settings.SettingsCard
 import net.z841973620.colorosliquidglass.settings.SettingsCategory
 import net.z841973620.colorosliquidglass.settings.SettingsInk
 import net.z841973620.colorosliquidglass.settings.SettingsMuted
+import net.z841973620.colorosliquidglass.settings.SettingsTabs
 import net.z841973620.colorosliquidglass.settings.SettingsText
 import net.z841973620.colorosliquidglass.settings.UiAppearance
 import net.z841973620.colorosliquidglass.settings.UiPreset
@@ -167,20 +165,10 @@ internal fun GlassPlaygroundContent(
                             })
                         if (query.isNotEmpty()) SettingsButton("清除", onClick = { query = "" })
                     }
-                    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        SettingsCategory.entries.forEach { category ->
-                            val selected = query.isBlank() && category == selectedCategory
-                            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) palette.accent else palette.surface.copy(alpha = 0.5f))
-                                .selectable(selected, role = Role.Tab) {
-                                    focusManager.clearFocus()
-                                    query = ""
-                                    selectedCategory = category
-                                }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                SettingsText(category.tab, size = 13,
-                                    color = if (selected) palette.onAccent else palette.muted, weight = FontWeight.Medium)
-                            }
-                        }
+                    SettingsTabs(selectedCategory, searching = query.isNotBlank()) { category ->
+                        focusManager.clearFocus()
+                        query = ""
+                        selectedCategory = category
                     }
                 }
             }

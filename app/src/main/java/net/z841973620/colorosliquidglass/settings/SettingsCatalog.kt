@@ -37,6 +37,8 @@ internal enum class SettingsEntry(
     UI_THEME(SettingsCategory.CONFIGURATION, "深色模式", "跟随系统，或固定使用浅色或深色", "夜间 黑暗"),
     UI_BACKGROUND(SettingsCategory.CONFIGURATION, "背景图片", "为当前预设更换背景图片", "壁纸"),
     CARD_OPACITY(SettingsCategory.CONFIGURATION, "卡片不透明度", "数值越低，透出的背景越多", "透明度 白色 磨砂"),
+    SPRING_STIFFNESS(SettingsCategory.CONFIGURATION, "弹簧刚度", "越高越快到达目标位置。影响顶部标签和 Nuke 的按压动画", "Spring 弹性 动画"),
+    SPRING_DAMPING(SettingsCategory.CONFIGURATION, "弹簧阻尼比", "越低回弹越明显；调到 1 时平稳停住", "Spring 弹性 动画 弹簧阻值"),
     TRANSFER(SettingsCategory.CONFIGURATION, "导入与导出", "JSON 文件包含模块效果参数，导入后需保存", "备份 恢复 迁移 配置"),
     DIAGNOSTICS(SettingsCategory.TOOLS, "Hook / DEX 方法诊断", "查看当前版本、实际方案、成功或失败的方法与触发记录", "挂钩 hook dex 错误 排查"),
     UPDATE(SettingsCategory.TOOLS, "检查更新", "手动检查 GitHub 发布版本", "版本 关于 升级")

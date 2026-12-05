@@ -20,6 +20,7 @@ import com.kyant.backdrop.catalog.components.LiquidToggle
 import net.z841973620.colorosliquidglass.config.CaptureRates
 import net.z841973620.colorosliquidglass.update.GitHubReleaseChecker
 import net.z841973620.colorosliquidglass.update.GitHubUpdateCard
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** 所有控件只编辑草稿，保存入口统一放在固定底栏。 */
@@ -61,6 +62,18 @@ internal fun PlaygroundSetting(
         }
         SettingsEntry.UI_PRESET, SettingsEntry.UI_THEME, SettingsEntry.UI_BACKGROUND, SettingsEntry.CARD_OPACITY ->
             AppearanceSetting(entry, appearance, wallpaper, backdrop)
+        SettingsEntry.SPRING_STIFFNESS -> SettingSlider(
+            entry, { appearance.customSpring.stiffness }, backdrop,
+            range = CustomSpring.STIFFNESS_RANGE,
+            formatted = appearance.customSpring.stiffness.roundToInt().toString(),
+            steps = 54
+        ) { appearance.setSpring(appearance.customSpring.copy(stiffness = it)) }
+        SettingsEntry.SPRING_DAMPING -> SettingSlider(
+            entry, { appearance.customSpring.dampingRatio }, backdrop,
+            range = CustomSpring.DAMPING_RANGE,
+            formatted = String.format(Locale.ROOT, "%.2f", appearance.customSpring.dampingRatio),
+            steps = 19
+        ) { appearance.setSpring(appearance.customSpring.copy(dampingRatio = it)) }
         SettingsEntry.TRANSFER -> transferActions()
         SettingsEntry.DIAGNOSTICS -> SettingsAction(entry.title, entry.description, onClick = onDiagnostics)
         SettingsEntry.UPDATE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

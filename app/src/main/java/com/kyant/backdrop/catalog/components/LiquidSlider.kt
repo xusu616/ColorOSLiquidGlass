@@ -77,7 +77,11 @@ fun LiquidSlider(
             .fillMaxWidth()
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(currentValue(), valueRange, steps)
-                setProgress { requested -> emitValue(requested); true }
+                setProgress { requested ->
+                    if (requested !in valueRange) return@setProgress false
+                    emitValue(requested)
+                    true
+                }
             }
             .height(40f.dp),
         contentAlignment = Alignment.CenterStart

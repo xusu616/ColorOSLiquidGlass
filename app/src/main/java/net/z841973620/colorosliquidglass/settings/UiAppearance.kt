@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +35,13 @@ internal class UiAppearance(context: Context) {
         UiTheme.entries.firstOrNull { it.storageKey == preferences.getString("theme", null) } ?: UiTheme.SYSTEM
     )
         private set
+    var customSpring by mutableStateOf(
+        CustomSpring(
+            stiffness = preferences.getFloat("spring_stiffness", CustomSpring.DEFAULT_STIFFNESS),
+            dampingRatio = preferences.getFloat("spring_damping", CustomSpring.DEFAULT_DAMPING)
+        )
+    )
+        private set
     private var opacities by mutableStateOf(UiPreset.entries.associateWith {
         preferences.getFloat("card_opacity_${it.storageKey}", it.cardOpacity)
     })
@@ -52,6 +60,15 @@ internal class UiAppearance(context: Context) {
     fun setCardOpacity(value: Float) {
         opacities = opacities + (preset to value)
         preferences.edit().putFloat("card_opacity_${preset.storageKey}", value).apply()
+    }
+
+    fun setSpring(value: CustomSpring) {
+        if (customSpring == value) return
+        customSpring = value
+        preferences.edit()
+            .putFloat("spring_stiffness", value.stiffness)
+            .putFloat("spring_damping", value.dampingRatio)
+            .apply()
     }
 }
 
@@ -105,7 +122,8 @@ private val DarkPalette = SettingsPalette(
 
 internal val LocalSettingsPalette = staticCompositionLocalOf { LightPalette }
 internal val LocalUiPreset = staticCompositionLocalOf { UiPreset.DEFAULT }
-internal val LocalCardOpacity = staticCompositionLocalOf { UiPreset.DEFAULT.cardOpacity }
+internal val LocalCardOpacity = compositionLocalOf { UiPreset.DEFAULT.cardOpacity }
+internal val LocalCustomSpring = compositionLocalOf { CustomSpring() }
 
 @Composable
 internal fun SettingsTheme(appearance: UiAppearance, content: @Composable () -> Unit) {
@@ -140,6 +158,7 @@ internal fun SettingsTheme(appearance: UiAppearance, content: @Composable () -> 
         LocalSettingsPalette provides palette,
         LocalUiPreset provides appearance.preset,
         LocalCardOpacity provides appearance.cardOpacity,
+        LocalCustomSpring provides appearance.customSpring,
         content = content
     )
 }

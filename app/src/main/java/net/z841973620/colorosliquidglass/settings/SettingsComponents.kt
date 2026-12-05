@@ -1,7 +1,6 @@
 package net.z841973620.colorosliquidglass.settings
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -121,7 +120,7 @@ internal fun Modifier.nukePressFeedback(interaction: MutableInteractionSource): 
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed) 0.95f else 1f,
-        spring(dampingRatio = 0.55f, stiffness = 400f),
+        LocalCustomSpring.current.spec(visibilityThreshold = 0.001f),
         label = "Nuke 按压"
     )
     return graphicsLayer {
