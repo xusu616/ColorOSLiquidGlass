@@ -1,6 +1,7 @@
 package net.z841973620.colorosliquidglass.settings
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,8 +26,8 @@ internal enum class UiTheme(val storageKey: String, val label: String) {
 }
 
 /** 应用外观独立于需要同步到系统组件的玻璃参数。 */
-internal class UiAppearance(context: Context) {
-    private val preferences = context.getSharedPreferences("settings_appearance", Context.MODE_PRIVATE)
+internal class UiAppearance(private val preferences: SharedPreferences) {
+    constructor(context: Context) : this(context.getSharedPreferences("settings_appearance", Context.MODE_PRIVATE))
 
     var preset by mutableStateOf(
         UiPreset.entries.firstOrNull { it.storageKey == preferences.getString("preset", null) } ?: UiPreset.DEFAULT
@@ -51,11 +52,18 @@ internal class UiAppearance(context: Context) {
     private var colorsByPreset by mutableStateOf(UiPreset.entries.associateWith { preset ->
         val key = preset.storageKey
         val defaults = ThemeColors.defaults(preset)
+        val storedHue = preferences.getFloat("manual_theme_hue_$key", Float.NaN).takeIf { it in 0f..360f }
+        val previousColor = WheelColor.fromArgb(
+            preferences.getInt("manual_theme_color_$key", defaults.manualArgb), storedHue ?: defaults.manual.hue
+        )
         ThemeColors(
             useWallpaper = preferences.getBoolean("use_wallpaper_colors_$key", defaults.useWallpaper),
             swatch = WallpaperSwatch.fromKey(preferences.getString("wallpaper_swatch_$key", null)),
-            manualArgb = preferences.getInt("manual_theme_color_$key", defaults.manualArgb),
-            manualHue = preferences.getFloat("manual_theme_hue_$key", defaults.manualHue)
+            manual = WheelColor(
+                hue = storedHue ?: previousColor.hue,
+                saturation = preferences.getFloat("manual_theme_saturation_$key", previousColor.saturation),
+                brightness = preferences.getFloat("manual_theme_brightness_$key", previousColor.brightness)
+            )
         )
     })
     val cardOpacity: Float get() = opacities.getValue(preset)
@@ -97,8 +105,9 @@ internal class UiAppearance(context: Context) {
         preferences.edit()
             .putBoolean("use_wallpaper_colors_$key", value.useWallpaper)
             .putString("wallpaper_swatch_$key", value.swatch.key)
-            .putInt("manual_theme_color_$key", value.manualArgb)
-            .putFloat("manual_theme_hue_$key", value.manualHue)
+            .putFloat("manual_theme_hue_$key", value.manual.hue)
+            .putFloat("manual_theme_saturation_$key", value.manual.saturation)
+            .putFloat("manual_theme_brightness_$key", value.manual.brightness)
             .apply()
     }
 }
@@ -165,18 +174,19 @@ internal fun SettingsTheme(appearance: UiAppearance, wallpaperColors: ColorBag?,
     }
     val preset = appearance.preset
     val colors = appearance.themeColors
-    val seed = colors.seed(wallpaperColors)
+    val seed = if (colors.useWallpaper && wallpaperColors == null) null else colors.seed(wallpaperColors)
     val palette = remember(preset, dark, colors.useWallpaper, seed) {
         val base = if (dark) DarkPalette else LightPalette
         when {
+            seed == null -> base
             preset == UiPreset.NUKE -> {
                 val nuke = if (dark) base.copy(
-                    page = Color(0xFF1A1820), pageEnd = Color(0xFF211E27), surface = Color(0xFF2D2933),
-                    footer = Color(0xFF25222B),
-                    preview = listOf(Color(0xFF3E3240), Color(0xFF523A4D), Color(0xFF483D50))
+                    page = Color(0xFF1B1B1F), pageEnd = Color(0xFF222226), surface = Color(0xFF2D2D32),
+                    footer = Color(0xFF26262B),
+                    preview = listOf(Color(0xFF36363B), Color(0xFF444449), Color(0xFF3E3E44))
                 ) else base.copy(
-                    page = Color(0xFFF4EFF4), pageEnd = Color(0xFFF7F3F7), footer = Color(0xFFFBF6FA),
-                    preview = listOf(Color(0xFFF4DDEA), Color(0xFFE8CCE0), Color(0xFFF5E3EB))
+                    page = Color(0xFFF4F3F5), pageEnd = Color(0xFFF7F6F8), footer = Color(0xFFFAF9FB),
+                    preview = listOf(Color(0xFFF5F3F6), Color(0xFFE6E4E8), Color(0xFFF0EEF2))
                 )
                 nuke.withAccentColor(seed)
             }

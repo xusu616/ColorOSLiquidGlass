@@ -57,11 +57,14 @@ internal class WallpaperActions(
     val reset: () -> Unit
 )
 
-internal class SettingsWallpaper(val image: ImageBitmap?, val colors: ColorBag?, val actions: WallpaperActions)
+internal class SettingsWallpaper(val frame: WallpaperFrame?, val actions: WallpaperActions)
+
+/** image 为 null 表示使用内置图；frame 为 null 表示尚未读完图片和色板。 */
+internal data class WallpaperFrame(val image: ImageBitmap?, val colors: ColorBag)
 
 /** 图片和取出的色板由同一个状态持有，主题与玻璃背景读取同一张图。 */
 @Composable
-internal fun rememberSettingsWallpaper(preset: UiPreset, extractColors: Boolean): SettingsWallpaper {
+internal fun rememberSettingsWallpaper(preset: UiPreset): SettingsWallpaper {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingPreset by rememberSaveable { mutableStateOf<UiPreset?>(null) }
@@ -70,9 +73,9 @@ internal fun rememberSettingsWallpaper(preset: UiPreset, extractColors: Boolean)
 
     fun wallpaperFile(target: UiPreset) = AtomicFile(File(context.filesDir, "wallpaper_${target.storageKey}.png"))
 
-    val wallpaper = key(preset) {
-        produceState<Bitmap?>(null, revision) {
-            value = withContext(Dispatchers.IO) {
+    val frame = key(preset) {
+        produceState<WallpaperFrame?>(null, revision) {
+            val custom = withContext(Dispatchers.IO) {
                 try {
                     wallpaperFiles.withLock {
                         wallpaperFile(preset).openRead().use { BitmapFactory.decodeStream(it) }
@@ -81,6 +84,17 @@ internal fun rememberSettingsWallpaper(preset: UiPreset, extractColors: Boolean)
                     null // 初次使用或恢复默认时没有自定义图片。
                 }
             }
+            val colors = withContext(Dispatchers.Default) {
+                val bitmap = custom ?: BitmapFactory.decodeResource(
+                    context.resources, R.drawable.wallpaper_light,
+                    BitmapFactory.Options().apply {
+                        inSampleSize = 4
+                        inScaled = false
+                    }
+                )
+                bitmap?.let(::extractWallpaperColors) ?: ColorBag(dominant = null)
+            }
+            value = WallpaperFrame(custom?.asImageBitmap(), colors)
         }.value
     }
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -131,21 +145,9 @@ internal fun rememberSettingsWallpaper(preset: UiPreset, extractColors: Boolean)
             }
         }
     }
-    val colors = if (extractColors) key(wallpaper) {
-        produceState<ColorBag?>(null) {
-            value = withContext(Dispatchers.Default) {
-                val bitmap = wallpaper ?: BitmapFactory.decodeResource(
-                    context.resources, R.drawable.wallpaper_light,
-                    BitmapFactory.Options().apply { inSampleSize = 4; inScaled = false }
-                )
-                bitmap?.let(::extractWallpaperColors)
-            }
-        }.value
-    } else null
-    val image = remember(wallpaper) { wallpaper?.asImageBitmap() }
-    return SettingsWallpaper(image, colors, WallpaperActions(
-        custom = wallpaper != null,
-        busy = busy || pendingPreset != null,
+    return SettingsWallpaper(frame, WallpaperActions(
+        custom = frame?.image != null,
+        busy = busy || pendingPreset != null || frame == null,
         choose = {
             pendingPreset = preset
             pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -166,19 +168,21 @@ internal fun rememberSettingsWallpaper(preset: UiPreset, extractColors: Boolean)
 
 @Composable
 internal fun BackdropDemoScaffold(
-    wallpaper: ImageBitmap?,
+    wallpaper: WallpaperFrame?,
     content: @Composable BoxScope.(backdrop: LayerBackdrop) -> Unit
 ) {
     val palette = LocalSettingsPalette.current
     Box(Modifier.fillMaxSize()) {
         val backdrop = rememberLayerBackdrop()
         Box(Modifier.layerBackdrop(backdrop).fillMaxSize().background(palette.page)) {
-            if (wallpaper == null) {
-                Image(painterResource(R.drawable.wallpaper_light), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } else {
-                Image(wallpaper, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (wallpaper != null) {
+                if (wallpaper.image == null) {
+                    Image(painterResource(R.drawable.wallpaper_light), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else {
+                    Image(wallpaper.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+                if (palette.dark) Box(Modifier.fillMaxSize().background(palette.page.copy(alpha = 0.55f)))
             }
-            if (palette.dark) Box(Modifier.fillMaxSize().background(palette.page.copy(alpha = 0.55f)))
         }
         content(backdrop)
     }

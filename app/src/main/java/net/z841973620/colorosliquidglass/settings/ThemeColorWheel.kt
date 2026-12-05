@@ -43,6 +43,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Dialog
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -107,10 +109,10 @@ internal fun ThemeColorSetting(entry: SettingsEntry, appearance: UiAppearance) {
     )
     if (editing) {
         ThemeColorDialog(
-            initial = WheelColor.fromArgb(colors.manualArgb, colors.manualHue),
+            initial = colors.manual,
             onDismiss = { editing = false },
             onApply = { selection ->
-                appearance.setThemeColors(colors.copy(useWallpaper = false, manualArgb = selection.color.toArgb(), manualHue = selection.hue))
+                appearance.setThemeColors(colors.copy(useWallpaper = false, manual = selection))
                 editing = false
             }
         )
@@ -173,13 +175,25 @@ private fun ThemeColorDialog(initial: WheelColor, onDismiss: () -> Unit, onApply
 @Composable
 private fun ColorComponentSlider(label: String, value: () -> Float, backdrop: Backdrop, onChange: (Float) -> Unit) {
     val palette = LocalSettingsPalette.current
+    val rightStep = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 0.05f else -0.05f
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             SettingsText(label, weight = FontWeight.Medium)
             SettingsText("${(value() * 100f).roundToInt()}%", color = palette.accent)
         }
         LiquidSlider(value, onChange, 0f..1f, 0.001f, backdrop,
-            modifier = Modifier.semantics { contentDescription = label }, dark = palette.dark, accent = palette.accent)
+            modifier = Modifier.semantics { contentDescription = label }
+                .onKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    val step = when (event.key) {
+                        Key.DirectionRight -> rightStep
+                        Key.DirectionLeft -> -rightStep
+                        else -> return@onKeyEvent false
+                    }
+                    onChange((value() + step).coerceIn(0f, 1f))
+                    true
+                }.focusable(),
+            dark = palette.dark, accent = palette.accent)
     }
 }
 
@@ -202,8 +216,8 @@ private fun HueRing(selection: WheelColor, onHueChange: (Float) -> Unit) {
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val step = when (event.key) {
-                    Key.DirectionRight, Key.DirectionUp -> 15f
-                    Key.DirectionLeft, Key.DirectionDown -> -15f
+                    Key.DirectionRight -> 15f
+                    Key.DirectionLeft -> -15f
                     else -> return@onKeyEvent false
                 }
                 onHueChange((selection.hue + step + 360f) % 360f)

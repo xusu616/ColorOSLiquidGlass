@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.hct.Hct
 import com.materialkolor.scheme.SchemeTonalSpot
 
@@ -47,19 +48,20 @@ internal data class ColorBag(
 internal data class ThemeColors(
     val useWallpaper: Boolean,
     val swatch: WallpaperSwatch = WallpaperSwatch.VIBRANT,
-    val manualArgb: Int,
-    val manualHue: Float = 0f
+    val manual: WheelColor
 ) {
+    val manualArgb: Int get() = manual.color.toArgb()
+
     fun seed(wallpaper: ColorBag?): Int = if (useWallpaper) wallpaper?.color(swatch) ?: manualArgb else manualArgb
 
     companion object {
         fun defaults(preset: UiPreset): ThemeColors = ThemeColors(
             useWallpaper = preset != UiPreset.NUKE,
-            manualArgb = when (preset) {
+            manual = WheelColor.fromArgb(when (preset) {
                 UiPreset.DEFAULT -> ThemeColorPreset.TEAL.argb
                 UiPreset.CLASSIC -> ThemeColorPreset.BLUE.argb
                 UiPreset.NUKE -> ThemeColorPreset.ROSE.argb
-            }
+            })
         )
     }
 }

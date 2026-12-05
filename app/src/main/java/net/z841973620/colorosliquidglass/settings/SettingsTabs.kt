@@ -57,7 +57,7 @@ internal fun SettingsTabs(selected: SettingsCategory, searching: Boolean, onSele
 
     BoxWithConstraints(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
-            .background(palette.surface.copy(alpha = 0.65f)).padding(3.dp)
+            .background(palette.surface).padding(3.dp)
             .selectableGroup()
             .pointerInput(rtl) {
                 detectHorizontalDragGestures(
