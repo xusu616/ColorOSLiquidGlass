@@ -5,7 +5,7 @@ internal enum class SettingsCategory(val tab: String, val title: String, val des
     DESKTOP("桌面", "桌面与菜单", "桌面入口与长按菜单"),
     NOTIFICATIONS("通知", "通知效果", "下拉通知、锁屏与顶部悬浮通知"),
     PERFORMANCE("性能", "采样与性能", "按使用场景平衡流畅度和资源消耗"),
-    CONFIGURATION("配置", "配置管理", "备份与迁移当前参数"),
+    CONFIGURATION("配置", "配置管理", "界面外观与模块参数备份"),
     TOOLS("工具", "诊断与关于", "检查挂钩状态与模块更新")
 }
 
@@ -33,7 +33,11 @@ internal enum class SettingsEntry(
     VOLUME_RATE(SettingsCategory.PERFORMANCE, "音量条 / 悬浮通知", "背景更新频率；低频更省资源，快速画面可能稍有滞后", "fps Hz 采样 帧率"),
     MENU_RATE(SettingsCategory.PERFORMANCE, "菜单静止采样", "0 Hz 不定时采样；打开、关闭和位置变化仍会更新背景", "fps Hz 频率 帧率"),
     NOTIFICATION_RATE(SettingsCategory.PERFORMANCE, "通知背景更新", "0 Hz 每次打开采样一次，保持到关闭", "fps Hz 采样 频率 帧率"),
-    TRANSFER(SettingsCategory.CONFIGURATION, "导入与导出", "JSON 文件包含全部可编辑参数，导入后需保存", "备份 恢复 迁移 配置"),
+    UI_PRESET(SettingsCategory.CONFIGURATION, "界面预设", "切换设置页的布局和控件样式", "UI Default Classic Nuke"),
+    UI_THEME(SettingsCategory.CONFIGURATION, "深色模式", "跟随系统，或固定使用浅色或深色", "夜间 黑暗"),
+    UI_BACKGROUND(SettingsCategory.CONFIGURATION, "背景图片", "为当前预设更换背景图片", "壁纸"),
+    CARD_OPACITY(SettingsCategory.CONFIGURATION, "卡片不透明度", "数值越低，透出的背景越多", "透明度 白色 磨砂"),
+    TRANSFER(SettingsCategory.CONFIGURATION, "导入与导出", "JSON 文件包含模块效果参数，导入后需保存", "备份 恢复 迁移 配置"),
     DIAGNOSTICS(SettingsCategory.TOOLS, "Hook / DEX 方法诊断", "查看当前版本、实际方案、成功或失败的方法与触发记录", "挂钩 hook dex 错误 排查"),
     UPDATE(SettingsCategory.TOOLS, "检查更新", "手动检查 GitHub 发布版本", "版本 关于 升级")
     ;

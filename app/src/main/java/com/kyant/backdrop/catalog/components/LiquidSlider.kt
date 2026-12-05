@@ -56,7 +56,9 @@ fun LiquidSlider(
     visibilityThreshold: Float,
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
-    steps: Int = 0
+    steps: Int = 0,
+    dark: Boolean = isSystemInDarkTheme(),
+    accent: Color = if (dark) Color(0xFF0091FF) else Color(0xFF0088FF)
 ) {
     require(steps >= 0)
     val currentValue by rememberUpdatedState(value)
@@ -64,12 +66,8 @@ fun LiquidSlider(
     fun emitValue(raw: Float) {
         currentOnValueChange(snapSliderValue(raw, valueRange, steps))
     }
-    val isLightTheme = !isSystemInDarkTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
-        else Color(0xFF0091FF)
     val trackColor =
-        if (isLightTheme) Color(0xFF787878).copy(0.2f)
+        if (!dark) Color(0xFF787878).copy(0.2f)
         else Color(0xFF787880).copy(0.36f)
 
     val trackBackdrop = rememberLayerBackdrop()
@@ -139,7 +137,7 @@ fun LiquidSlider(
             Box(
                 Modifier
                     .clip(Capsule())
-                    .background(accentColor)
+                    .background(accent)
                     .height(6f.dp)
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)

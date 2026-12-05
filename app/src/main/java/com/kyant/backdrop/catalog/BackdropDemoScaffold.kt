@@ -1,70 +1,165 @@
 package com.kyant.backdrop.catalog
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.util.AtomicFile
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.z841973620.colorosliquidglass.R
+import net.z841973620.colorosliquidglass.settings.LocalSettingsPalette
+import net.z841973620.colorosliquidglass.settings.UiPreset
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import kotlin.math.roundToInt
 
-/** 导航外持有背景，进入诊断再返回不会丢失所选图片。 */
+// AtomicFile 的读写需要外部串行化，包含切换预设或 Activity 重建交叠的情况。
+private val wallpaperFiles = Mutex()
+
+internal class WallpaperActions(
+    val custom: Boolean,
+    val busy: Boolean,
+    val choose: () -> Unit,
+    val reset: () -> Unit
+)
+
+/** 背景和图片选择器独立于页面。每个预设拥有一张应用私有的图片。 */
 @Composable
-fun BackdropDemoScaffold(content: @Composable BoxScope.(backdrop: LayerBackdrop, chooseWallpaper: () -> Unit) -> Unit) {
+internal fun BackdropDemoScaffold(
+    preset: UiPreset,
+    content: @Composable BoxScope.(backdrop: LayerBackdrop, wallpaper: WallpaperActions) -> Unit
+) {
     val context = LocalContext.current
+    val palette = LocalSettingsPalette.current
     val scope = rememberCoroutineScope()
-    var painter: Painter? by remember { mutableStateOf(null) }
+    var pendingPreset by rememberSaveable { mutableStateOf<UiPreset?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var revision by remember { mutableIntStateOf(0) }
+
+    fun wallpaperFile(target: UiPreset) = AtomicFile(File(context.filesDir, "wallpaper_${target.storageKey}.png"))
+
+    val wallpaper = key(preset) {
+        produceState<Bitmap?>(null, revision) {
+            value = withContext(Dispatchers.IO) {
+                try {
+                    wallpaperFiles.withLock {
+                        wallpaperFile(preset).openRead().use { BitmapFactory.decodeStream(it) }
+                    }
+                } catch (_: FileNotFoundException) {
+                    null // 初次使用或恢复默认时没有自定义图片。
+                }
+            }
+        }.value
+    }
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            try {
-                val bitmap = withContext(Dispatchers.IO) {
-                    // 图片来自文档提供者，按屏幕所需尺寸解码，避免原尺寸大图阻塞主线程和占满内存。
-                    val maxDimension = maxOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels)
-                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                        val longestSide = maxOf(info.size.width, info.size.height)
-                        if (longestSide > maxDimension) {
-                            val scale = maxDimension.toFloat() / longestSide
-                            decoder.setTargetSize((info.size.width * scale).roundToInt().coerceAtLeast(1),
-                                (info.size.height * scale).roundToInt().coerceAtLeast(1))
+        val target = pendingPreset
+        pendingPreset = null
+        if (uri != null && target != null) {
+            busy = true
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val metrics = context.resources.displayMetrics
+                        val maxDimension = maxOf(metrics.widthPixels, metrics.heightPixels)
+                        val bitmap = ImageDecoder.decodeBitmap(
+                            ImageDecoder.createSource(context.contentResolver, uri)
+                        ) { decoder, info, _ ->
+                            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                            val longestSide = maxOf(info.size.width, info.size.height)
+                            if (longestSide > maxDimension) {
+                                val scale = maxDimension.toFloat() / longestSide
+                                decoder.setTargetSize(
+                                    (info.size.width * scale).roundToInt().coerceAtLeast(1),
+                                    (info.size.height * scale).roundToInt().coerceAtLeast(1)
+                                )
+                            }
+                        }
+                        wallpaperFiles.withLock {
+                            val file = wallpaperFile(target)
+                            val stream = file.startWrite()
+                            var written = false
+                            try {
+                                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                                    throw IOException("无法保存图片")
+                                }
+                                written = true
+                            } finally {
+                                if (written) file.finishWrite(stream) else file.failWrite(stream)
+                            }
                         }
                     }
+                    revision++
+                } catch (error: IOException) {
+                    Toast.makeText(context, "无法更换背景图片：${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                } catch (_: SecurityException) {
+                    Toast.makeText(context, "无法读取所选图片，请重新选择", Toast.LENGTH_LONG).show()
+                } finally {
+                    busy = false
                 }
-                painter = BitmapPainter(bitmap.asImageBitmap())
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                Toast.makeText(context, "无法读取预览背景：${error.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
     Box(Modifier.fillMaxSize()) {
         val backdrop = rememberLayerBackdrop()
-        Image(painter ?: painterResource(R.drawable.wallpaper_light), null,
-            Modifier.layerBackdrop(backdrop).fillMaxSize(), contentScale = ContentScale.Crop)
-        content(backdrop) { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        Box(Modifier.layerBackdrop(backdrop).fillMaxSize().background(palette.page)) {
+            val defaultWallpaper = painterResource(R.drawable.wallpaper_light)
+            val customWallpaper = remember(wallpaper) { wallpaper?.asImageBitmap() }
+            if (customWallpaper == null) {
+                Image(defaultWallpaper, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                Image(customWallpaper, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+            if (palette.dark) Box(Modifier.fillMaxSize().background(palette.page.copy(alpha = 0.55f)))
+        }
+        content(backdrop, WallpaperActions(
+            custom = wallpaper != null,
+            busy = busy || pendingPreset != null,
+            choose = {
+                pendingPreset = preset
+                pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            reset = {
+                busy = true
+                scope.launch {
+                    try {
+                        withContext(Dispatchers.IO) { wallpaperFiles.withLock { wallpaperFile(preset).delete() } }
+                        revision++
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+        ))
     }
 }

@@ -63,6 +63,7 @@ import com.kyant.shapes.RoundedRectangle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.z841973620.colorosliquidglass.settings.LocalSettingsPalette
 import org.json.JSONException
 import java.io.IOException
 
@@ -73,6 +74,7 @@ private const val DOWNLOAD_URL =
 @Composable
 internal fun GitHubUpdateCard(backdrop: Backdrop, onUpdateAvailable: (GitHubReleaseChecker.ReleaseStatus) -> Unit) {
     val context = LocalContext.current
+    val palette = LocalSettingsPalette.current
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     val currentVersion = remember(context) {
@@ -97,8 +99,8 @@ internal fun GitHubUpdateCard(backdrop: Backdrop, onUpdateAvailable: (GitHubRele
                 }
             }
         }, backdrop = backdrop, modifier = Modifier.fillMaxWidth(),
-        surfaceColor = Color.White.copy(alpha = 0.5f)
-    ) { BasicText(stringResource(if (checking) R.string.update_checking else R.string.update_check), style = TextStyle(Color.Black, 15.sp)) }
+        surfaceColor = palette.surface.copy(alpha = 0.8f)
+    ) { BasicText(stringResource(if (checking) R.string.update_checking else R.string.update_check), style = TextStyle(palette.ink, 15.sp)) }
 }
 
 /** Same-window overlay so glass can sample the existing (including custom) wallpaper. */
@@ -109,6 +111,7 @@ internal fun GitHubUpdateDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val palette = LocalSettingsPalette.current
     val dialogBackdrop = rememberLayerBackdrop()
     val visibility = remember { MutableTransitionState(false).apply { targetState = true } }
     val dismiss = { visibility.targetState = false }
@@ -156,15 +159,15 @@ internal fun GitHubUpdateDialog(
                             },
                             highlight = { Highlight.Plain },
                             exportedBackdrop = dialogBackdrop,
-                            onDrawSurface = { drawRect(Color.White.copy(alpha = 0.5f)) }
+                            onDrawSurface = { drawRect(palette.surface.copy(alpha = 0.94f)) }
                         )
                         .clickable(interactionSource = null, indication = null) { }
                         .semantics { dialog(); paneTitle = context.getString(R.string.update_check) }
                         .verticalScroll(rememberScrollState()).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    BasicText(stringResource(R.string.update_available_title, release.latestVersion), style = TextStyle(Color.Black, 20.sp, fontWeight = FontWeight.Medium))
-                    BasicText(release.message(context.resources), style = TextStyle(Color.Black, 15.sp, lineHeight = 22.sp))
+                    BasicText(stringResource(R.string.update_available_title, release.latestVersion), style = TextStyle(palette.ink, 20.sp, fontWeight = FontWeight.Medium))
+                    BasicText(release.message(context.resources), style = TextStyle(palette.ink, 15.sp, lineHeight = 22.sp))
                     LiquidButton(
                         onClick = {
                             try {
@@ -181,12 +184,12 @@ internal fun GitHubUpdateDialog(
                                 Toast.makeText(context, context.getString(R.string.update_browser_blocked), Toast.LENGTH_LONG).show()
                             }
                         }, backdrop = dialogBackdrop, modifier = Modifier.fillMaxWidth(),
-                        surfaceColor = Color.White.copy(alpha = 0.5f)
-                    ) { BasicText(stringResource(R.string.update_download), style = TextStyle(Color.Black, 15.sp)) }
+                        surfaceColor = palette.surface.copy(alpha = 0.8f)
+                    ) { BasicText(stringResource(R.string.update_download), style = TextStyle(palette.ink, 15.sp)) }
                     LiquidButton(
                         onClick = dismiss, backdrop = dialogBackdrop, modifier = Modifier.fillMaxWidth(),
-                        surfaceColor = Color.White.copy(alpha = 0.5f)
-                    ) { BasicText(stringResource(R.string.update_later), style = TextStyle(Color.Black, 15.sp)) }
+                        surfaceColor = palette.surface.copy(alpha = 0.8f)
+                    ) { BasicText(stringResource(R.string.update_later), style = TextStyle(palette.ink, 15.sp)) }
                 }
             }
         }

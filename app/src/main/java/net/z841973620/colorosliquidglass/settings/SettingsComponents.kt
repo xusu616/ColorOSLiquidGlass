@@ -1,8 +1,13 @@
 package net.z841973620.colorosliquidglass.settings
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,20 +18,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.RoundedRectangle
 
-internal val SettingsInk = Color(0xFF172A39)
-internal val SettingsMuted = Color(0xFF536675)
-internal val SettingsAccent = Color(0xFF086C68)
+internal val SettingsInk: Color @Composable get() = LocalSettingsPalette.current.ink
+internal val SettingsMuted: Color @Composable get() = LocalSettingsPalette.current.muted
+internal val SettingsAccent: Color @Composable get() = LocalSettingsPalette.current.accent
 
 @Composable
 internal fun SettingsText(
@@ -44,12 +53,18 @@ internal fun SettingsText(
 /** 卡片独立绘制、裁剪；外层滚动容器只负责滚动，不再承载整张玻璃。 */
 @Composable
 internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    val palette = LocalSettingsPalette.current
+    val opacity = LocalCardOpacity.current
+    val preset = LocalUiPreset.current
+    val isNuke = preset == UiPreset.NUKE
+    val shape = if (isNuke) RoundedRectangle(26.dp) else RoundedCornerShape(26.dp)
+    val surface = if (preset == UiPreset.CLASSIC) Modifier else Modifier.clip(shape)
+        .background(palette.surface.copy(alpha = opacity))
+        .border(1.dp, palette.surface.copy(alpha = opacity * 0.93f), shape)
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-            .background(Color.White.copy(alpha = 0.91f))
-            .border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(26.dp))
+        Modifier.fillMaxWidth().then(surface)
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isNuke) 14.dp else 22.dp),
         content = content
     )
 }
@@ -61,10 +76,11 @@ internal fun SettingsAction(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        modifier.nukePressFeedback(interaction).fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(SettingsAccent.copy(alpha = 0.06f))
-            .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
+            .clickable(interaction, LocalIndication.current, role = Role.Button, onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -84,15 +100,32 @@ internal fun SettingsButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val palette = LocalSettingsPalette.current
     androidx.compose.foundation.layout.Box(
-        modifier.clip(RoundedCornerShape(16.dp))
+        modifier.nukePressFeedback(interaction).clip(RoundedCornerShape(16.dp))
             .background(if (primary) SettingsAccent else SettingsAccent.copy(alpha = 0.08f))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(interaction, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         SettingsText(title, size = 14,
-            color = (if (primary) Color.White else SettingsAccent).copy(alpha = if (enabled) 1f else 0.5f),
+            color = (if (primary) palette.onAccent else SettingsAccent).copy(alpha = if (enabled) 1f else 0.5f),
             weight = FontWeight.Medium)
+    }
+}
+
+@Composable
+internal fun Modifier.nukePressFeedback(interaction: MutableInteractionSource): Modifier {
+    if (LocalUiPreset.current != UiPreset.NUKE) return this
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.95f else 1f,
+        spring(dampingRatio = 0.55f, stiffness = 400f),
+        label = "Nuke 按压"
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
     }
 }

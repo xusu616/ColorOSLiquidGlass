@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.catalog.WallpaperActions
 import com.kyant.backdrop.catalog.components.LiquidSlider
 import com.kyant.backdrop.catalog.components.LiquidToggle
 import net.z841973620.colorosliquidglass.config.CaptureRates
@@ -26,6 +28,8 @@ internal fun PlaygroundSetting(
     entry: SettingsEntry,
     settings: PlaygroundSettingsState,
     backdrop: Backdrop,
+    appearance: UiAppearance,
+    wallpaper: WallpaperActions,
     onDiagnostics: () -> Unit,
     onUpdateAvailable: (GitHubReleaseChecker.ReleaseStatus) -> Unit,
     transferActions: @Composable () -> Unit
@@ -55,6 +59,8 @@ internal fun PlaygroundSetting(
             if (!settings.notificationGlassEnabled || !settings.notificationAppBackdrop) "通知玻璃或应用背景采样已关闭，此档位会保留备用" else null) {
             settings.notificationBackdropFps = it
         }
+        SettingsEntry.UI_PRESET, SettingsEntry.UI_THEME, SettingsEntry.UI_BACKGROUND, SettingsEntry.CARD_OPACITY ->
+            AppearanceSetting(entry, appearance, wallpaper, backdrop)
         SettingsEntry.TRANSFER -> transferActions()
         SettingsEntry.DIAGNOSTICS -> SettingsAction(entry.title, entry.description, onClick = onDiagnostics)
         SettingsEntry.UPDATE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -71,12 +77,17 @@ private fun SettingToggle(entry: SettingsEntry, selected: () -> Boolean, backdro
             SettingsText(entry.title, weight = FontWeight.Medium)
             SettingsText(entry.description, size = 12, color = SettingsMuted)
         }
-        LiquidToggle(selected, onSelect, backdrop, Modifier.semantics { contentDescription = entry.title })
+        val palette = LocalSettingsPalette.current
+        LiquidToggle(
+            selected, onSelect, backdrop, Modifier.semantics { contentDescription = entry.title },
+            activeColor = palette.accent,
+            idleColor = if (palette.dark) palette.muted.copy(alpha = 0.32f) else Color(0xFFD2DCDF)
+        )
     }
 }
 
 @Composable
-private fun SettingSlider(
+internal fun SettingSlider(
     entry: SettingsEntry,
     value: () -> Float,
     backdrop: Backdrop,
@@ -92,8 +103,10 @@ private fun SettingSlider(
             SettingsText(formatted, Modifier.padding(start = 12.dp), color = SettingsAccent, weight = FontWeight.Medium)
         }
         SettingsText(entry.description, size = 12, color = SettingsMuted)
+        val palette = LocalSettingsPalette.current
         LiquidSlider(value, onChange, range, 0.001f, backdrop,
-            modifier = Modifier.padding(horizontal = 4.dp).semantics { contentDescription = entry.title }, steps = steps)
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { contentDescription = entry.title },
+            steps = steps, accent = palette.accent, dark = palette.dark)
         note?.let { SettingsText(it, size = 12, color = SettingsMuted) }
     }
 }
