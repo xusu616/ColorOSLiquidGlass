@@ -45,7 +45,7 @@ final class LauncherWorkspaceHooks {
         try {
             Class<?> adapter = Class.forName(
                     "com.android.launcher.togglebar.adapter.ToggleBarMainUIAdapter", false, cl);
-            for (Method m : adapter.getDeclaredMethods()) {
+            for (Method m : hooks.methods(adapter, "onBindViewHolder")) {
                 if (!m.getName().equals("onBindViewHolder") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -65,7 +65,7 @@ final class LauncherWorkspaceHooks {
         try {
             Class<?> handler = Class.forName(
                     "com.android.launcher.togglebar.animation.PressFeedbackHandler", false, cl);
-            for (Method m : handler.getDeclaredMethods()) {
+            for (Method m : hooks.methods(handler, "drawCircleColor", "drawPressedColor")) {
                 String name = m.getName();
                 if (!(name.equals("drawCircleColor") || name.equals("drawPressedColor"))
                         || m.isBridge() || m.isSynthetic()) continue;
@@ -109,7 +109,7 @@ final class LauncherWorkspaceHooks {
         try {
             Class<?> adapter = Class.forName(
                     "com.android.launcher.pagepreview.PagePreviewAdapter", false, cl);
-            for (Method m : adapter.getDeclaredMethods()) {
+            for (Method m : hooks.methods(adapter, "onBindViewHolder")) {
                 if (!m.getName().equals("onBindViewHolder") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -133,7 +133,7 @@ final class LauncherWorkspaceHooks {
         try {
             Class<?> preview = Class.forName(
                     "com.android.launcher.pagepreview.PagePreviewItemView", false, cl);
-            for (Method m : preview.getDeclaredMethods()) {
+            for (Method m : hooks.methods(preview, "onDragExit")) {
                 if (!m.getName().equals("onDragExit") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object self = chain.getThisObject();
@@ -145,7 +145,7 @@ final class LauncherWorkspaceHooks {
                     return result;
                 });
             }
-            for (Method m : preview.getDeclaredMethods()) {
+            for (Method m : hooks.methods(preview, "onLayout")) {
                 if (!m.getName().equals("onLayout") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -161,7 +161,7 @@ final class LauncherWorkspaceHooks {
         try {
             Class<?> anim = Class.forName(
                     "com.android.launcher.pageindicators.PageIndicatorAnimHelper", false, cl);
-            for (Method m : anim.getDeclaredMethods()) {
+            for (Method m : hooks.methods(anim, "cancelPressDragging", "reverseIndicatorBgAnim", "startIndicatorBgAnim", "startIndicatorDotAnim", "startPageNumChangeAnim", "startPressDragging")) {
                 String name = m.getName();
                 if (!(name.equals("startPressDragging") || name.equals("cancelPressDragging")
                         || name.equals("startIndicatorBgAnim") || name.equals("reverseIndicatorBgAnim")
@@ -213,7 +213,7 @@ final class LauncherWorkspaceHooks {
         try {
             Class<?> indicator = Class.forName(
                     "com.android.launcher.pageindicators.OplusPageIndicator", false, cl);
-            for (Method m : indicator.getDeclaredMethods()) {
+            for (Method m : hooks.methods(indicator, "drawBackgroundIfNeeded", "initBlurBackground", "setMarkersCount", "updateBlurBgIfNeed")) {
                 String name = m.getName();
                 if (m.isBridge() || m.isSynthetic()) continue;
                 if (name.equals("drawBackgroundIfNeeded")) {
@@ -279,7 +279,7 @@ final class LauncherWorkspaceHooks {
         try {
             Class<?> wrapper = Class.forName(
                     "com.android.launcher.togglebar.PressFeedbackPreviewWrapper", false, cl);
-            for (Method m : wrapper.getDeclaredMethods()) {
+            for (Method m : hooks.methods(wrapper, "onDraw")) {
                 if (!m.getName().equals("onDraw") || m.getParameterCount() != 1
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {

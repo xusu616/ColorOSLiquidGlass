@@ -26,7 +26,7 @@ final class LegacyRecentsHooks {
                 this::applyClearButtonGlass);
         try {
             Class<?> btn = Class.forName("com.android.launcher.views.PressFeedbackButton", false, cl);
-            for (Method m : btn.getDeclaredMethods()) {
+            for (Method m : hooks.methods(btn, "setSrcDrawable")) {
                 if (!m.getName().equals("setSrcDrawable") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -40,7 +40,7 @@ final class LegacyRecentsHooks {
                     return result;
                 });
             }
-            for (Method m : btn.getDeclaredMethods()) {
+            for (Method m : hooks.methods(btn, "onDraw")) {
                 if (!m.getName().equals("onDraw") || m.getParameterCount() != 1
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
@@ -114,7 +114,7 @@ final class LegacyRecentsHooks {
         try {
             Class<?> header = Class.forName(
                     "com.oplus.quickstep.views.OplusTaskHeaderView", false, cl);
-            for (Method m : header.getDeclaredMethods()) {
+            for (Method m : hooks.methods(header, "hideWindowIcon", "showWindowIcon")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (name.equals("showWindowIcon")) {
@@ -158,7 +158,7 @@ final class LegacyRecentsHooks {
         try {
             Class<?> menu = Class.forName(
                     "com.android.quickstep.views.OplusTaskMenuViewImpl", false, cl);
-            for (Method m : menu.getDeclaredMethods()) {
+            for (Method m : hooks.methods(menu, "animateOpenOrClosed", "populateAndShowForTask")) {
                 String name = m.getName();
                 if (m.isBridge() || m.isSynthetic()) continue;
                 if (!(name.equals("populateAndShowForTask") || name.equals("animateOpenOrClosed"))) {
@@ -333,7 +333,7 @@ final class LegacyRecentsHooks {
         try {
             Class<?> panel = Class.forName(
                     "com.oplus.quickstep.rapidreaction.widget.TriggerPanelView", false, cl);
-            for (Method m : panel.getDeclaredMethods()) {
+            for (Method m : hooks.methods(panel, "initAnimation", "onDetachedFromWindow", "onLayout", "reset", "resetIfNeed", "setPanelType", "updateProgress")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (name.equals("onLayout") || name.equals("updateProgress")
@@ -373,7 +373,7 @@ final class LegacyRecentsHooks {
         try {
             Class<?> bg = Class.forName(
                     "com.oplus.quickstep.rapidreaction.widget.RectangleBackgroundView", false, cl);
-            for (Method m : bg.getDeclaredMethods()) {
+            for (Method m : hooks.methods(bg, "onDraw", "reset", "setScaleX", "setScaleY")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (name.equals("onDraw") && m.getParameterCount() == 1) {

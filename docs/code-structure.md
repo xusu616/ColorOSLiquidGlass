@@ -18,6 +18,8 @@
 | 设置页面怎样编辑和保存参数 | `GlassPlaygroundContent.kt` | `settings/` → `GlassConfig` → `RootController` |
 | Launcher 怎样把画面交给 SystemUI | `ipc/DesktopBackdropHub.java` | `SharedFrameArena` → `DesktopBackdropClient` |
 | 更新检查 | `update/GitHubReleaseChecker.kt` | `GitHubUpdateCard.kt` |
+| Hook / DEX 诊断 | `diagnostics/DiagnosticsScreen.kt` | `hook/HookDiagnostics` → `DiagnosticProvider` |
+| 配置导入导出与页面导航 | `AppNavigation.kt`、`settings/ConfigurationActions.kt` | `config/ConfigTransfer.kt` |
 
 ## Hook：入口与功能分开
 
@@ -91,13 +93,20 @@ flowchart TD
 
 ## 设置与跨进程数据
 
-`GlassPlaygroundContent` 保留预览手势、动画和面板布局。
-`settings/PlaygroundSettingsState` 保存正在编辑的值，通过 `toConfig()` 生成保存快照；
-`settings/PlaygroundSettings` 放开关和滑条。`config/CaptureRates` 是采样档位与默认值的
+`GlassPlaygroundContent` 负责分类导航、跨分类搜索、滚动卡片、材质预览和固定保存底栏。
+`settings/SettingsCatalog` 是分类、设置标题、说明与搜索关键词的共同来源；
+`settings/PlaygroundSettingsState` 分别保存草稿与已保存快照，通过 `toConfig()` 提交参数，
+旋转屏幕和导航返回保留草稿、保存基线、分类与滚动位置。
+`settings/PlaygroundSettings` 放开关和滑条，`SettingsComponents` 放卡片与操作行。
+所有控件仅编辑草稿，隐藏图标等副作用统一在保存成功后执行。
+`ConfigurationActions` 的文件选择器注册在页面层，不随 LazyColumn 卡片移出视口而注销。
+`config/CaptureRates` 是采样档位与默认值的
 唯一来源，配置读取和滑条使用相同的列表。
 
 `GlassConfig` 保留现有 Java 字段和读写 API；`RootController` 负责写入和重启系统组件。
 `LauncherIconController` 管理设置应用自己的桌面图标。它们各自已有独立职责。
+
+诊断上报、方法状态、导航和配置文件格式见 [Hook 诊断与配置导入导出](hook-diagnostics-and-config-transfer.md)。
 
 IPC 按生产者、协议、消费者分开：Launcher 的 `DesktopBackdropHub` 发布帧，
 `SharedFrameArena` 定义共享内存布局，SystemUI 的 `DesktopBackdropClient` 消费帧。

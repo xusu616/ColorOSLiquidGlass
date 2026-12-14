@@ -29,7 +29,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> adapter = Class.forName(
                     "com.android.launcher.togglebar.adapter.ToggleBarMainUIAdapter", false, cl);
-            for (Method m : adapter.getDeclaredMethods()) {
+            for (Method m : hooks.methods(adapter, "onBindViewHolder")) {
                 if (!m.getName().equals("onBindViewHolder") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -47,7 +47,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> handler = Class.forName(
                     "com.android.launcher.togglebar.animation.PressFeedbackHandler", false, cl);
-            for (Method m : handler.getDeclaredMethods()) {
+            for (Method m : hooks.methods(handler, "drawCircleColor", "drawPressedColor")) {
                 String name = m.getName();
                 if (!(name.equals("drawCircleColor") || name.equals("drawPressedColor"))
                         || m.isBridge() || m.isSynthetic()) continue;
@@ -87,7 +87,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> layoutAdapter = Class.forName(
                     "com.android.launcher.togglebar.adapter.ToggleBarLayoutAdapter", false, cl);
-            for (Method m : layoutAdapter.getDeclaredMethods()) {
+            for (Method m : hooks.methods(layoutAdapter, "onBindViewHolder")) {
                 if (!m.getName().equals("onBindViewHolder") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -105,7 +105,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> effectAdapter = Class.forName(
                     "com.android.launcher.togglebar.adapter.ToggleBarEffectAdapter", false, cl);
-            for (Method m : effectAdapter.getDeclaredMethods()) {
+            for (Method m : hooks.methods(effectAdapter, "onBindViewHolder")) {
                 if (!m.getName().equals("onBindViewHolder") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -124,7 +124,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> wrapper = Class.forName(
                     "com.android.launcher.togglebar.PressFeedbackPreviewWrapper", false, cl);
-            for (Method m : wrapper.getDeclaredMethods()) {
+            for (Method m : hooks.methods(wrapper, "onDraw")) {
                 if (!m.getName().equals("onDraw") || m.getParameterCount() != 1
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
@@ -170,7 +170,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> rv = Class.forName(
                     "com.android.launcher.togglebar.views.ToggleBarRecyclerView", false, cl);
-            for (Method m : rv.getDeclaredMethods()) {
+            for (Method m : hooks.methods(rv, "initLayoutAnimation")) {
                 if (!m.getName().equals("initLayoutAnimation") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }
@@ -200,7 +200,7 @@ final class LegacyWorkspaceHooks {
 
         try {
             Class<?> btn = Class.forName("com.android.launcher.views.PressFeedbackButton", false, cl);
-            for (Method m : btn.getDeclaredMethods()) {
+            for (Method m : hooks.methods(btn, "onAttachedToWindow", "onLayout", "setDrawableColor", "setEnabled")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("setDrawableColor") || name.equals("onAttachedToWindow")
@@ -295,7 +295,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> adapter = Class.forName(
                     "com.android.launcher.pagepreview.PagePreviewAdapter", false, cl);
-            for (Method m : adapter.getDeclaredMethods()) {
+            for (Method m : hooks.methods(adapter, "onBindViewHolder")) {
                 if (!m.getName().equals("onBindViewHolder") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -322,7 +322,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> preview = Class.forName(
                     "com.android.launcher.pagepreview.PagePreviewItemView", false, cl);
-            for (Method m : preview.getDeclaredMethods()) {
+            for (Method m : hooks.methods(preview, "onAttachedToWindow", "onDragExit", "onLayout")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("onLayout") || name.equals("onAttachedToWindow")
@@ -555,7 +555,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> container = Class.forName(
                     "com.android.launcher3.popup.pendingcard.PendingCardContainer", false, cl);
-            for (Method m : container.getDeclaredMethods()) {
+            for (Method m : hooks.methods(container, "initCardPager")) {
                 if (!m.getName().equals("initCardPager") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -649,7 +649,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> anim = Class.forName(
                     "com.android.launcher.pageindicators.PageIndicatorAnimHelper", false, cl);
-            for (Method m : anim.getDeclaredMethods()) {
+            for (Method m : hooks.methods(anim, "cancelPressDragging", "reverseIndicatorBgAnim", "setBgAlpha", "startIndicatorBgAnim", "startIndicatorDotAnim", "startPageNumChangeAnim", "startPressDragging")) {
                 String name = m.getName();
                 if (!(name.equals("startPressDragging") || name.equals("cancelPressDragging")
                         || name.equals("startIndicatorBgAnim") || name.equals("reverseIndicatorBgAnim")
@@ -704,7 +704,7 @@ final class LegacyWorkspaceHooks {
         try {
             Class<?> indicator = Class.forName(
                     "com.android.launcher.pageindicators.OplusPageIndicator", false, cl);
-            for (Method m : indicator.getDeclaredMethods()) {
+            for (Method m : hooks.methods(indicator, "drawBackgroundIfNeeded", "onDraw", "setBgAlpha")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (name.equals("drawBackgroundIfNeeded") && m.getParameterCount() == 1) {

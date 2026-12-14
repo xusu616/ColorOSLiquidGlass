@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <permission android:name="net.z841973620.colorosliquidglass.diagnostics.REQUEST"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="net.z841973620.colorosliquidglass.diagnostics.REQUEST" />
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -13,9 +16,14 @@
         <meta-data android:name="xposeddescription" android:value="ColorOS 16 Launcher folder LiquidGlass" />
         <meta-data android:name="xposedminversion" android:value="101" />
 
+        <provider android:name=".diagnostics.DiagnosticProvider"
+            android:authorities="net.z841973620.colorosliquidglass.diagnostics"
+            android:exported="true" />
+
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />

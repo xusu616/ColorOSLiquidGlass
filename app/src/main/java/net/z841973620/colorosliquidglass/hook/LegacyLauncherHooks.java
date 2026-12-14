@@ -67,7 +67,7 @@ final class LegacyLauncherHooks {
         try {
             Class<?> depth = Class.forName(
                     "com.android.launcher3.uioverrides.states.OplusDepthController", false, cl);
-            for (Method m : depth.getDeclaredMethods()) {
+            for (Method m : hooks.methods(depth, "setBlur", "setBlurWithoutAnim")) {
                 String name = m.getName();
                 if (!(name.equals("setBlur") || name.equals("setBlurWithoutAnim"))) continue;
                 if (m.getParameterCount() < 1 || m.getParameterTypes()[0] != float.class) continue;
@@ -81,7 +81,7 @@ final class LegacyLauncherHooks {
                     return chain.proceed();
                 });
             }
-            for (Method m : depth.getDeclaredMethods()) {
+            for (Method m : hooks.methods(depth, "getFolderBlur")) {
                 if (!m.getName().equals("getFolderBlur") || m.getParameterCount() != 0
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
@@ -105,7 +105,7 @@ final class LegacyLauncherHooks {
         }) {
             try {
                 Class<?> c = Class.forName(stateClass, false, cl);
-                for (Method m : c.getDeclaredMethods()) {
+                for (Method m : hooks.methods(c, "getBlurUnchecked", "getCellLayoutBgAlpha", "getDepthUnchecked", "getLauncherRootViewBgAlpha", "getWallpaperBlur")) {
                     if (m.isBridge() || m.isSynthetic()) continue;
                     String name = m.getName();
                     if ((name.equals("getWallpaperBlur") || name.equals("getBlurUnchecked")
@@ -124,7 +124,7 @@ final class LegacyLauncherHooks {
         try {
             Class<?> helper = Class.forName(
                     "com.android.quickstep.touch.SwipeToRecentAnimationHelper", false, cl);
-            for (Method m : helper.getDeclaredMethods()) {
+            for (Method m : hooks.methods(helper, "createBlurAndDragLayerAlphaAnim", "doBackGroundAnim", "initState")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("createBlurAndDragLayerAlphaAnim")
@@ -147,7 +147,7 @@ final class LegacyLauncherHooks {
         try {
             Class<?> ext = Class.forName(
                     "com.android.launcher3.folder.FolderExtImplV2", false, cl);
-            for (Method m : ext.getDeclaredMethods()) {
+            for (Method m : hooks.methods(ext, "fadeGaussianBlurState")) {
                 if (!m.getName().equals("fadeGaussianBlurState") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }
@@ -213,7 +213,7 @@ final class LegacyLauncherHooks {
     private void hookWallpaperScaleTracking(ClassLoader cl) {
         try {
             Class<?> wm = Class.forName("android.app.WallpaperManager", false, cl);
-            for (Method m : wm.getDeclaredMethods()) {
+            for (Method m : hooks.methods(wm, "sendWallpaperCommand")) {
                 if (!m.getName().equals("sendWallpaperCommand") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }
@@ -273,7 +273,7 @@ final class LegacyLauncherHooks {
         try {
             Class<?> anim = Class.forName(
                     "com.android.launcher3.folder.OplusFolderAnimationManager", false, cl);
-            for (Method m : anim.getDeclaredMethods()) {
+            for (Method m : hooks.methods(anim, "createFolderBackgroundAnimatorSet", "getFolderBackgroundAnimator", "updateAnimColorFilter")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("getFolderBackgroundAnimator")
@@ -356,7 +356,7 @@ final class LegacyLauncherHooks {
         try {
             Class<?> folderIcon = Class.forName(
                     "com.android.launcher3.folder.OplusFolderIcon", false, cl);
-            for (Method m : folderIcon.getDeclaredMethods()) {
+            for (Method m : hooks.methods(folderIcon, "resetPressAnimStateForLongClick")) {
                 if (!m.getName().equals("resetPressAnimStateForLongClick")
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
@@ -379,7 +379,7 @@ final class LegacyLauncherHooks {
         try {
             Class<?> provider = Class.forName(
                     "com.android.launcher3.graphics.DragPreviewProvider", false, cl);
-            for (Method m : provider.getDeclaredMethods()) {
+            for (Method m : hooks.methods(provider, "createDrawable", "drawDragView")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 // createDrawable + drawDragView / lambda$createDrawable$0
@@ -404,7 +404,7 @@ final class LegacyLauncherHooks {
 
         try {
             Class<?> workspace = Class.forName("com.android.launcher3.Workspace", false, cl);
-            for (Method m : workspace.getDeclaredMethods()) {
+            for (Method m : hooks.methods(workspace, "beginDragShared")) {
                 if (!m.getName().equals("beginDragShared") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }
@@ -452,7 +452,7 @@ final class LegacyLauncherHooks {
         }) {
             try {
                 Class<?> c = Class.forName(dragViewClass, false, cl);
-                for (Method m : c.getDeclaredMethods()) {
+                for (Method m : hooks.methods(c, "detachContentView", "move", "onDragEnd", "onDragStart", "remove", "setTranslationX", "setTranslationY")) {
                     if (m.isBridge() || m.isSynthetic()) continue;
                     String name = m.getName();
                     if (name.equals("onDragStart")) {

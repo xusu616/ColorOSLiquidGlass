@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -32,6 +33,12 @@ android {
         targetSdk = 33
         versionCode = 36
         versionName = "1.4.3"
+        // 区分同版本号的不同 APK，避免把仍驻留在宿主中的旧 Hook 当成当前构建。
+        val digest = MessageDigest.getInstance("SHA-256")
+        fileTree("src/main").matching { include("**/*.kt", "**/*.java") }.files
+            .sortedBy { it.relativeTo(projectDir).path }.forEach { digest.update(it.readBytes()) }
+        val diagnosticsBuildId = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+        buildConfigField("String", "DIAGNOSTICS_BUILD_ID", "\"$diagnosticsBuildId\"")
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
@@ -85,7 +92,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     // AGP 8.7 lint crashes on Kotlin 2.4 UAST/Compose bytecode; compilation and packaging remain gated.
     lint { checkReleaseBuilds = false }
     packaging {
@@ -114,9 +121,13 @@ dependencies {
     implementation("org.jetbrains.compose.foundation:foundation:1.11.1")
     implementation("org.jetbrains.compose.ui:ui:1.11.1")
     implementation("org.jetbrains.compose.ui:ui-graphics:1.11.1")
+    implementation("androidx.palette:palette:1.0.0")
+    implementation("com.materialkolor:material-color-utilities-android:4.1.1")
     // Upstream Backdrop/Shapes binaries, with only AAR minCompileSdk metadata lowered to
     // the locally available API 35. Runtime remains Android 13+ and the library code is unchanged.
     implementation(files("libs/backdrop-android-2.0.0-compat.aar"))
     implementation(files("libs/shapes-android-1.2.0-compat.aar"))
     implementation("org.jetbrains:annotations:26.1.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")
 }

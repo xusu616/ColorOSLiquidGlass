@@ -10,7 +10,7 @@ import static net.z841973620.colorosliquidglass.hook.HookContext.TAG;
 /** LSPosed 入口：读取配置，识别系统版本，再分派到桌面或 SystemUI 功能模块。 */
 public final class ModuleMain extends XposedModule {
 
-    private SharedPreferences remotePreferences;
+    private volatile SharedPreferences remotePreferences;
     /** ColorOS 13/14 backend; null when using the built-in ColorOS 15+ Hook path. */
     private Os14HookBackend legacyBackend;
     private final HookContext hooks = new HookContext(this, () -> remotePreferences);
@@ -23,6 +23,7 @@ public final class ModuleMain extends XposedModule {
     @Override public void onPackageLoaded(XposedModuleInterface.PackageLoadedParam param) {
         String pkg = param.getPackageName();
         if (!pkg.equals("com.android.launcher") && !pkg.equals("com.android.systemui")) return;
+        HookDiagnostics.begin(pkg, this, () -> remotePreferences);
         try {
             remotePreferences = getRemotePreferences(GlassConfig.PREFS);
             GlassConfig loaded = GlassConfig.read(remotePreferences);
@@ -42,6 +43,7 @@ public final class ModuleMain extends XposedModule {
                 + " major=" + ColorOsVersion.majorVersion()
                 + " useLegacyApis=" + useLegacy);
         if (pkg.equals("com.android.systemui")) {
+            HookDiagnostics.route("SystemUI 通知/音量/悬浮菜单通用方案；锁屏方案探测中");
             notificationHooks.hookNotificationCardGlass(cl);
             notificationHooks.hookNotificationGroupHeader(cl);
             notificationHooks.hookFullscreenBanner(cl);
@@ -61,6 +63,9 @@ public final class ModuleMain extends XposedModule {
                     && !hasCos16Keyguard;
             hooks.log(4, TAG, "SystemUI keyguard route cos14SysUi=" + cos14SysUi
                     + " hasCos16Keyguard=" + hasCos16Keyguard);
+            HookDiagnostics.route(cos14SysUi
+                    ? "SystemUI 通用方案 + ColorOS 13/14 锁屏/音量兼容方案"
+                    : "SystemUI 通用方案 + ColorOS 15+ 锁屏方案");
             if (cos14SysUi) {
                 if (legacyBackend == null) legacyBackend = new Os14HookBackend();
                 legacyBackend.hookSystemUi(this, cl, remotePreferences);
@@ -71,10 +76,12 @@ public final class ModuleMain extends XposedModule {
             return;
         }
         if (useLegacy) {
+            HookDiagnostics.route("ColorOS 13/14 桌面兼容方案");
             if (legacyBackend == null) legacyBackend = new Os14HookBackend();
             legacyBackend.hookLauncher(this, cl, remotePreferences);
             return;
         }
+        HookDiagnostics.route("ColorOS 15+ 桌面方案");
         launcherHooks.hookLauncher(cl);
     }
 }

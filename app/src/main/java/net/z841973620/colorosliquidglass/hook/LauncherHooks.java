@@ -218,7 +218,7 @@ final class LauncherHooks {
         final String className = "com.android.launcher3.Workspace";
         try {
             Class<?> c = Class.forName(className, false, cl);
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "handleFolderBackground")) {
                 if (!m.getName().equals("handleFolderBackground") || m.getParameterCount() != 2
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
@@ -276,7 +276,7 @@ final class LauncherHooks {
                     "com.android.launcher3.dragndrop.DragView"
             }) {
                 Class<?> c = Class.forName(dragViewClass, false, cl);
-                for (Method m : c.getDeclaredMethods()) {
+                for (Method m : hooks.methods(c, "onDragStart")) {
                     if (m.isBridge() || m.isSynthetic()) continue;
                     if (!m.getName().equals("onDragStart") || m.getParameterCount() > 2) continue;
                     hooks.hookOnce(m, chain -> {
@@ -320,7 +320,7 @@ final class LauncherHooks {
         try {
             Class<?> depth = Class.forName(
                     "com.android.launcher3.uioverrides.states.OplusDepthController", false, cl);
-            for (Method m : depth.getDeclaredMethods()) {
+            for (Method m : hooks.methods(depth, "setBlur", "setBlurWithoutAnim", "setIconBlur", "setIconBlurWithoutAnim")) {
                 String name = m.getName();
                 if (!(name.equals("setBlur") || name.equals("setBlurWithoutAnim")
                         || name.equals("setIconBlur") || name.equals("setIconBlurWithoutAnim"))) {
@@ -342,7 +342,7 @@ final class LauncherHooks {
                 });
             }
             // Folder open uses getFolderBlur()==1 in state handlers / onDraw recovery.
-            for (Method m : depth.getDeclaredMethods()) {
+            for (Method m : hooks.methods(depth, "getFolderBlur")) {
                 if (!m.getName().equals("getFolderBlur") || m.getParameterCount() != 0
                         || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
@@ -360,7 +360,7 @@ final class LauncherHooks {
         try {
             Class<?> anim = Class.forName(
                     "com.android.quickstep.util.animation.DepthAnimImpl", false, cl);
-            for (Method m : anim.getDeclaredMethods()) {
+            for (Method m : hooks.methods(anim, "createIconBlurAnim", "createIconBlurHandFollowAnim", "createIconBlurSpringAnim", "createMirrorBlurAnim", "createMirrorBlurSpringAnim", "createWallpaperBlurAnim", "createWallpaperBlurHandFollowAnim", "createWallpaperBlurSpringAnim", "setIconBlurWithoutAnim", "setMirrorBlurWithoutAnim", "setWallpaperBlurWithoutAnim", "stateSwitchForMirrorBlur", "stateSwitchForWallpaperBlur")) {
                 String name = m.getName();
                 if (m.isBridge() || m.isSynthetic()) continue;
                 if (name.equals("setWallpaperBlurWithoutAnim") || name.equals("setMirrorBlurWithoutAnim")
@@ -411,7 +411,7 @@ final class LauncherHooks {
         try {
             Class<?> helper = Class.forName(
                     "com.android.quickstep.touch.SwipeToRecentAnimationHelper", false, cl);
-            for (Method m : helper.getDeclaredMethods()) {
+            for (Method m : hooks.methods(helper, "createBlurAndDragLayerAlphaAnim", "doBackGroundAnim", "initState", "updatePaused")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String name = m.getName();
                 if (!(name.equals("createBlurAndDragLayerAlphaAnim")
@@ -446,7 +446,7 @@ final class LauncherHooks {
         }) {
             try {
                 Class<?> c = Class.forName(stateClass, false, cl);
-                for (Method m : c.getDeclaredMethods()) {
+                for (Method m : hooks.methods(c, "getBlurUnchecked")) {
                     if (!m.getName().equals("getBlurUnchecked") || m.getParameterCount() != 1
                             || m.isBridge() || m.isSynthetic()) continue;
                     hooks.hookOnce(m, chain -> {
@@ -480,7 +480,7 @@ final class LauncherHooks {
         }) {
             try {
                 Class<?> folder = Class.forName(folderClass, false, cl);
-                for (Method m : folder.getDeclaredMethods()) {
+                for (Method m : hooks.methods(folder, "animateOpen", "beginExternalDrag", "bind", "onDropCompleted")) {
                     String name = m.getName();
                     if (m.isBridge() || m.isSynthetic()) continue;
                     if (!(name.equals("animateOpen")
@@ -827,7 +827,7 @@ final class LauncherHooks {
         final String className = "com.android.launcher3.dragndrop.DragView";
         try {
             Class<?> c = Class.forName(className, false, cl);
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : hooks.methods(c, "move")) {
                 if (!m.getName().equals("move") || m.isBridge() || m.isSynthetic()) continue;
                 hooks.hookOnce(m, chain -> {
                     Object result = chain.proceed();
@@ -872,7 +872,7 @@ final class LauncherHooks {
         }) {
             try {
                 Class<?> c = Class.forName(className, false, cl);
-                for (Method m : c.getDeclaredMethods()) {
+                for (Method m : hooks.methods(c, "setCurrentDropLayout")) {
                     if (m.isBridge() || m.isSynthetic()) continue;
                     if (!m.getName().equals("setCurrentDropLayout")) continue;
                     hooks.hookOnce(m, chain -> {
@@ -897,7 +897,7 @@ final class LauncherHooks {
         }) {
             try {
                 Class<?> c = Class.forName(className, false, cl);
-                for (Method m : c.getDeclaredMethods()) {
+                for (Method m : hooks.methods(c, "onPageBeginMoving", "onPageEndTransition", "onScrollChanged", "snapToPageForDrag")) {
                     if (m.isBridge() || m.isSynthetic()) continue;
                     String name = m.getName();
                     if (!(name.equals("onScrollChanged")
@@ -1069,7 +1069,7 @@ final class LauncherHooks {
         try {
             Class<?> utils = Class.forName(
                     "com.android.keyguardservice.KeyGuardDismissedUtils", false, cl);
-            for (Method m : utils.getDeclaredMethods()) {
+            for (Method m : hooks.methods(utils, "setUnlockAnimRunning")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 if (!m.getName().equals("setUnlockAnimRunning") || m.getParameterCount() != 1) {
                     continue;
@@ -1098,7 +1098,7 @@ final class LauncherHooks {
         }) {
             try {
                 Class<?> c = Class.forName(className, false, cl);
-                for (Method m : c.getDeclaredMethods()) {
+                for (Method m : hooks.methods(c, "onScreenLockStateChange", "onWindowFocusChanged")) {
                     if (m.isBridge() || m.isSynthetic()) continue;
                     if (m.getName().equals("onWindowFocusChanged") && m.getParameterCount() == 1) {
                         hooks.hookOnce(m, chain -> {
@@ -1137,7 +1137,7 @@ final class LauncherHooks {
     /** Each unlock scale tick → dirty folder glass like a Workspace scroll frame. */
     private void hookUnlockFolderScaleTicks(ClassLoader cl) {
         try {
-            for (Method m : View.class.getDeclaredMethods()) {
+            for (Method m : hooks.methods(View.class, "setScaleX", "setScaleY")) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 if (m.getParameterCount() != 1) continue;
                 String name = m.getName();
@@ -1193,7 +1193,7 @@ final class LauncherHooks {
         try {
             Class<?> depth = Class.forName(
                     "com.android.launcher3.uioverrides.states.OplusDepthController", false, cl);
-            for (Method m : depth.getDeclaredMethods()) {
+            for (Method m : hooks.methods(depth, "startWallpaperAnimation")) {
                 if (!m.getName().equals("startWallpaperAnimation") || m.isBridge() || m.isSynthetic()) {
                     continue;
                 }

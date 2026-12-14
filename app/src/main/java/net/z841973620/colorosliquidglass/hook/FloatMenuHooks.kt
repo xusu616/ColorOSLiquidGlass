@@ -39,7 +39,7 @@ internal class FloatMenuHooks(private val hooks: HookContext) {
             val mgr = Class.forName(
                 "com.oplus.flexibletask.menu.FlexibleMenuManager", false, cl
             )
-            for (m in mgr.getDeclaredMethods()) {
+            for (m in hooks.methods(mgr, "lambda\$showPopupWindowMenu*")) {
                 val name = m.getName()
                 if (m.isBridge() || m.isSynthetic()) continue
                 if (!(name.contains("showPopupWindowMenu") || name.contains("lambda\$showPopupWindowMenu"))

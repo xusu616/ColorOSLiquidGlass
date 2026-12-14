@@ -43,7 +43,7 @@ final class VolumeHooks {
         try {
             Class<?> blur = Class.forName(
                     "com.oplus.systemui.volume.utils.VolumeBlurManager", false, cl);
-            for (Method m : blur.getDeclaredMethods()) {
+            for (Method m : hooks.methods(blur, "getVolumeBarBackground", "getVolumePanelBackground", "tryTakeScreenshotForBlur")) {
                 if (m.isBridge()) continue;
                 String name = m.getName();
                 if ("getVolumeBarBackground".equals(name)
@@ -68,7 +68,7 @@ final class VolumeHooks {
         try {
             Class<?> seek = Class.forName(
                     "com.coui.appcompat.seekbar.COUIVerticalSeekBar", false, cl);
-            for (Method m : seek.getDeclaredMethods()) {
+            for (Method m : hooks.methods(seek, "onDraw")) {
                 if (!"onDraw".equals(m.getName()) || m.getParameterCount() != 1) continue;
                 hooks.hookOnce(m, chain -> {
                     try {
