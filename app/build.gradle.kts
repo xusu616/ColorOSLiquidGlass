@@ -31,8 +31,8 @@ android {
         applicationId = "net.z841973620.colorosliquidglass"
         minSdk = 33
         targetSdk = 33
-        versionCode = 36
-        versionName = "1.4.3"
+        versionCode = 37
+        versionName = "1.4.4"
         // 区分同版本号的不同 APK，避免把仍驻留在宿主中的旧 Hook 当成当前构建。
         val digest = MessageDigest.getInstance("SHA-256")
         fileTree("src/main").matching { include("**/*.kt", "**/*.java") }.files
